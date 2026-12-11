@@ -1,0 +1,87 @@
+# Vaughan 平衡区带符号双曲和：初等层 + 归约（800 分题）
+
+> 本期归档于 [`math`](../README.md) 仓库 · 2026-12 · 主题目录 `vaughan-hyperbola/`
+
+**目标题**：`L-twin-primes-vaughan-balanced-signed-hyperbola`
+（Goldbach 研究台 · `twin-primes` · 赛道 `09-almost-prime-twins` · 角色 `lemma` · **800 分** · 开放）
+
+冻结命题（见 [`desk/frozen-statement.txt`](desk/frozen-statement.txt)）要求：对任意
+$\varepsilon,A,c_0,C_0$，存在 $C$ 与 $N_0$，使得对 $N\ge N_0$、$2Q\le N^{1-\varepsilon}$、
+任意满足 $(a_q,q)=1$、$|c_q|\le1$ 的权，有
+
+$$\Bigl|\sum_{q\in(Q,2Q]}c_q\sum_{m\in(U,N]}\mu(m)\sum_{\substack{r\in(U,N/m]\\ \mathrm{cell}(m,r)}}\beta_U(r)\,K_q(a_q)(mr)\Bigr|
+\ \le\ C\frac{N}{(\log N)^A},$$
+
+其中 $U=\lfloor N^{\varepsilon/8}\rfloor$、$\beta_V(r)=\sum_{d\mid r,\ d>V}\Lambda(d)$、
+$K_q(a)(n)=\mathbf 1_{n\equiv a\ (q)}-\mathbf 1_{(n,q)=1}/\varphi(q)$，
+$\mathrm{cell}$ 由二进块 `left n = 2^{⌊log₂(n−1)⌋}` 的平衡条件给出。
+
+## 本期交付：`VaughanHyperbola.lean`（231 行、24 个声明、**0 `sorry`**）
+
+### 一、已完全形式化的部分（不需要任何素数分布输入）
+
+| 引理 | 内容 |
+|---|---|
+| `one_div_totient_le_one` | $1/\varphi(q)\le1$（含 $\varphi(0)=0$ 的退化情形） |
+| `K_le_one` / `abs_K_le_one` | **核的界**：$|K_q(a)(n)|\le1$ |
+| `beta_nonneg` / `beta_le_log` / `beta_mono` | **截断 von Mangoldt 和**：$0\le\beta_V(r)\le\log r$，且关于 $V$ 单调（用 `ArithmeticFunction.vonMangoldt_sum`） |
+| `left_pos` / `left_le_pred` / `left_le` / `left_one` | 二进块函数：`left n ≤ n−1`（$n\ge2$）、`left n ≤ n`（$n\ge1$）、`left 1 = 1` |
+| `abs_moebius_real_le_one` | $|\mu(n)|\le1$ |
+| `abs_rsum_le` / `abs_msum_le` | 逐层取绝对值：$r$-和 $\le$ 其 $\beta$-质量，$m$-和 $\le$ 其 $\beta$-质量 |
+| **`hyperbolaSum_abs_le`** | **总绝对质量界**：$|S|\le\sum_q|c_q|\sum_m\sum_{r\in\mathrm{cell}}\beta_U(r)$ |
+| `hyperbolaSum_le_of_mass` | 若总质量 $\le B$，则 $|S|\le B$ |
+| `hyperbolaSum_abs_le_log` | 无条件粗界：$|S|\le\sum_q|c_q|\sum_m\sum_{r\in\mathrm{cell}}\log r$ |
+
+### 二、归约定理（忠实保持冻结命题的量词结构）
+
+```lean
+theorem hyperbola_task_of_uniform_budget :
+  ∀ ε A c₀ C₀, 0 < ε → ε < 1 → 0 < A → 0 < c₀ → c₀ < C₀ →
+    (∃ C, 0 < C ∧ ∃ N₀, 4 ≤ N₀ ∧ ∀ N ≥ N₀, ∀ Q > 0, 2Q ≤ N^(1−ε) →
+      Σ_q Σ_m Σ_{r ∈ cell} β_U(r) ≤ C·N/(log N)^A) →
+    ∃ C, 0 < C ∧ ∃ N₀, 4 ≤ N₀ ∧ ∀ N ≥ N₀, ∀ Q > 0, 2Q ≤ N^(1−ε) →
+      ∀ a c, (∀ q, (a q).Coprime q ∧ |c q| ≤ 1) →
+        |hyperbolaSum Q U N c a (balCell N c₀ C₀)| ≤ C·N/(log N)^A
+```
+
+即：**整道题的全部解析内容，被压缩成一条“平衡格上的 $\beta$ 质量预算”**
+$\sum_q\sum_m\sum_{r\in\mathrm{cell}}\beta_U(r)\le C\,N/(\log N)^A$。
+`cell` 是参数，所以**过渡区那一题**（`vaughan-transition-signed-hyperbola`，
+`cell = ¬bal ∧ ¬easy`）自动被同一条归约覆盖。
+
+### 三、缺口有多大（定量）
+
+无条件粗界给出
+
+$$|S|\ \le\ \sum_q|c_q|\sum_m\sum_{r\in\mathrm{cell}}\log r\ \ll\ Q\cdot N\log N\cdot\log(N/U),$$
+
+而目标是 $C\,N/(\log N)^A$。因此初等层离目标至少差一个因子
+
+$$Q\cdot(\log N)^{A+2}\log(N/U)\ \gtrsim\ N^{1-\varepsilon}(\log N)^{A+2}.$$
+
+**差额全部来自 $m$-方向**：$\mu(m)$ 与 $\beta_U(r)$ 在同一频率上的相消（带符号 Vaughan 权）。
+这正是父题 `vaughan-perron-*` 与本题 brief 所说的“仍须对积分内同一频率的 Möbius 和给出节省”。
+
+## 与 `perron-truncation/` 的关系
+
+[`../perron-truncation/`](../perron-truncation/) 交付的是**与素数无关的核层**
+（截断 Perron 积分的 $O(1/T)$ 误差、求和/积分交换、绝对值质量）。
+本期交付的是**同一台同族题的下一层**：把带符号双曲和的估计归约成一条纯质量预算。
+两者合起来，正好覆盖 brief 里“平衡区与过渡区仍须对积分内同一频率的 Möbius 和给出节省”
+中除 Möbius/Vaughan 之外的全部结构。
+
+## 验证
+
+见 [`VERIFY.md`](VERIFY.md)。要点：
+
+```
+'VaughanHyperbola.hyperbola_task_of_uniform_budget' depends on axioms: [propext, choice, Quot.sound]
+'VaughanHyperbola.hyperbolaSum_abs_le'            depends on axioms: [propext, choice, Quot.sound]
+```
+
+231 行、24 个声明、**0 处 `sorry`**、0 编译错误。
+
+## 状态与声明
+
+- 该题**仍未证**（台方状态 open）；本目录**没有提交任何证明**，也未向台方仓库推送分支或创建 PR。
+- 本期只交付“已证的结构层 + 精确的缺口描述”，这正是下一步攻关的起点。

@@ -1,0 +1,4 @@
+{
+  "zh": "任取 0<ε<1、A>0、0<c₀<C₀，2Q≤N^(1−ε)，U=V=⌊N^(ε/8)⌋。每个 m,r 由左开右闭二进块 (M,2M]、(R,2R] 唯一归组。两个左端同时介于 c₀√N 与 C₀√N 之间。在 m,r>U、mr≤N 上以 μ(m)β_V(r) 乘实际中心化核，任意逐模选类和 |c_q|≤1。证明对全区合计后取一次绝对值得 O(N/log^A N)。",
+  "en": "Keep the actual coefficients and the sharp hyperbolic cutoff. Sum the balanced dyadic cells with their signs before taking one absolute value; seek a uniform logarithmic saving."
+}

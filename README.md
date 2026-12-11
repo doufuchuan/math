@@ -11,6 +11,7 @@ Root README 只做索引；与具体成果无关的临时脚本不入库。
 
 | 期 | 主题目录 | 内容 | Lean 状态 | 备注 |
 |---|---|---|---|---|
+| 2026-12 | [`vaughan-hyperbola/`](vaughan-hyperbola/) | Vaughan 平衡区带符号双曲和（800 分题）的初等层与归约：核界、截断 von Mangoldt 界、二进块、绝对质量界，并把整题压缩成一条“平衡格 β 质量预算” | `VaughanHyperbola.lean`：231 行、24 个声明、**0 `sorry`** | 题目仍 open；**未提交证明**，仅交付已证结构层与定量缺口 |
 | 2026-12 | [`perron-truncation/`](perron-truncation/) | 加权 Perron 矩形截断误差的完整形式化，常数 $C=12$（Goldbach 研究台 `twin-primes` 问题 `L-twin-primes-vaughan-perron-weighted-rectangle-error`） | `PerronFinal.lean`：1777 行、78 条定理 + 5 个定义、**0 `sorry`**、仅依赖三条标准公理 | 台方已由他人先证；本仓库为**独立形式化**，不主张优先权。附中英双语论文与开放题筛查报告 |
 
 ---
@@ -46,6 +47,14 @@ Root README 只做索引；与具体成果无关的临时脚本不入库。
 - **合规声明**：涉及公开研究台的成果，均未向台方仓库推送分支或创建 PR；台方状态与优先权以台方记录为准，本仓库只发布独立形式化。
 
 ## 各期速览
+
+### 2026-12 · Vaughan 平衡区双曲和（初等层 + 归约）
+
+把 800 分题 `L-twin-primes-vaughan-balanced-signed-hyperbola` 的全部解析内容压缩成一条
+“平衡格上的 $\beta$ 质量预算”：$\sum_q\sum_m\sum_{r\in\mathrm{cell}}\beta_U(r)\le C\,N/(\log N)^A$。
+核界 $|K|\le1$、截断 von Mangoldt 界 $\beta_V(r)\le\log r$、二进块界、逐层取绝对值全部已核验；
+缺口为因子 $N^{1-\varepsilon}(\log N)^{A+2}$，来自 $m$-方向的 Möbius/Vaughan 相消。
+详见 [`vaughan-hyperbola/README.md`](vaughan-hyperbola/README.md)。
 
 ### 2026-12 · Perron 截断误差（常数 $C=12$）
 

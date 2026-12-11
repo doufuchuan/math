@@ -1,0 +1,17 @@
+by
+  classical
+  exact
+    let K := fun (q a n : ℕ) => (if n%q=a%q then (1 : ℝ) else 0) -
+      (if n.Coprime q then (1 : ℝ)/(q.totient : ℝ) else 0)
+    let β := fun V r : ℕ => ∑ d ∈ r.divisors.filter (fun d => V<d), ArithmeticFunction.vonMangoldt d
+    ∀ ε A c₀ C₀ : ℝ, 0<ε → ε<1 → 0<A → 0<c₀ → c₀<C₀ →
+      ∃ C : ℝ, 0<C ∧ ∃ N₀ : ℕ, 4≤N₀ ∧ ∀ N≥N₀, ∀ Q : ℕ, 0<Q →
+      2*(Q : ℝ)≤(N : ℝ)^(1-ε) → ∀ (a : ℕ → ℕ) (c : ℕ → ℝ), (∀ q ∈ Finset.Ioc Q (2*Q), (a q).Coprime q ∧ |c q| ≤ 1) →
+      let U := ⌊(N : ℝ)^(ε/8)⌋₊
+      let left := fun n : ℕ => 2^(Nat.log 2 (n-1))
+      let bal := fun (M R : ℕ) => c₀*Real.sqrt N ≤ (M : ℝ) ∧ (M : ℝ) ≤ C₀*Real.sqrt N ∧
+        c₀*Real.sqrt N ≤ (R : ℝ) ∧ (R : ℝ) ≤ C₀*Real.sqrt N
+      let cell := fun m r : ℕ => let M := left m; let R := left r; bal M R
+      |∑ q ∈ Finset.Ioc Q (2*Q), c q * ∑ m ∈ Finset.Ioc U N, (ArithmeticFunction.moebius m : ℝ) *
+        ∑ r ∈ (Finset.Ioc U (N/m)).filter (fun r => cell m r), β U r*K q (a q) (m*r)| ≤
+        C*(N : ℝ)/(Real.log (N : ℝ))^A

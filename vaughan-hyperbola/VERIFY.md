@@ -30,14 +30,16 @@ lake env lean -DautoImplicit=false -DrelaxedAutoImplicit=false --tstack=131072 V
 ```
 'VaughanHyperbola.hyperbola_task_of_uniform_budget' depends on axioms: [propext, choice, Quot.sound]
 'VaughanHyperbola.hyperbolaSum_abs_le'            depends on axioms: [propext, choice, Quot.sound]
+'VaughanHyperbola.abs_K_sum_Ico_le'               depends on axioms: [propext, choice, Quot.sound]
+'VaughanHyperbola.K_sum_full_period'              depends on axioms: [propext, choice, Quot.sound]
 ```
 
 ## 规模
 
 ```bash
-wc -l VaughanHyperbola.lean          # 231
+wc -l VaughanHyperbola.lean          # 373
 grep -c "sorry" VaughanHyperbola.lean # 0
-grep -cE "^(theorem|lemma|noncomputable def|def) " VaughanHyperbola.lean  # 24
+grep -cE "^(theorem|lemma|noncomputable def|def) " VaughanHyperbola.lean  # 31
 ```
 
 ## 用到的 Mathlib 事实（便于日后复查）

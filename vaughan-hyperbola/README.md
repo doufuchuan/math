@@ -62,6 +62,22 @@ $$Q\cdot(\log N)^{A+2}\log(N/U)\ \gtrsim\ N^{1-\varepsilon}(\log N)^{A+2}.$$
 **差额全部来自 $m$-方向**：$\mu(m)$ 与 $\beta_U(r)$ 在同一频率上的相消（带符号 Vaughan 权）。
 这正是父题 `vaughan-perron-*` 与本题 brief 所说的“仍须对积分内同一频率的 Möbius 和给出节省”。
 
+## 第二层（新增）：核的零均值与部分和界
+
+这是 brief 里「Abel 求和把离对角总额压到 $O(Q\sum_h B_h)$」策略的**形式化根基**——全部无条件：
+
+| 引理 | 内容 |
+|---|---|
+| `K_periodic` | 核是 $q$-周期的：$K_q(a)(n+q)=K_q(a)(n)$（$\gcd(n+q,q)=\gcd(n,q)$） |
+| **`K_sum_range_eq_zero`** | **零均值**：$\sum_{n<q}K_q(a)(n)=0$——恰一个剩余类命中 $a$，恰 $\varphi(q)$ 个与 $q$ 互素 |
+| `sum_range_shift_one` / `sum_range_rotate` | 一般引理：$q$-周期函数在**任意起点**的整周期上求和相同 |
+| **`K_sum_full_period`** | $\sum_{n\in[s,s+q)}K_q(a)(n)=0$（任意 $s$） |
+| `K_sum_blocks` | $t$ 个整周期之和为 0（归纳） |
+| **`abs_K_sum_Ico_le`** | **部分和界**：$\bigl|\sum_{n\in[s,s+L)}K_q(a)(n)\bigr|\le q$——整除分块，$t=\lfloor L/q\rfloor$ 个整周期消掉，余项少于 $q$ 项各 $|K|\le1$ |
+
+这一层的用途：把任意前缀和 $\bigl|\sum_{n\le y}K_q(a)(n)\bigr|$ 控制在 $\le q$，配合分部求和（Abel），
+就能把 brief 中「离对角总额」化为 $O(Q\sum_h B_h)$ 形状的预算——这正是父题到本题所需的那一步。
+
 ## 与 `perron-truncation/` 的关系
 
 [`../perron-truncation/`](../perron-truncation/) 交付的是**与素数无关的核层**
@@ -79,7 +95,7 @@ $$Q\cdot(\log N)^{A+2}\log(N/U)\ \gtrsim\ N^{1-\varepsilon}(\log N)^{A+2}.$$
 'VaughanHyperbola.hyperbolaSum_abs_le'            depends on axioms: [propext, choice, Quot.sound]
 ```
 
-231 行、24 个声明、**0 处 `sorry`**、0 编译错误。
+**373 行、31 个声明、`0` 处 `sorry`**、0 编译错误（更新于本仓库同一期，含第二层）。
 
 ## 状态与声明
 

@@ -228,4 +228,146 @@ theorem hyperbola_task_of_uniform_budget :
   refine hyperbolaSum_le_of_mass Q ⌊(N : ℝ) ^ (ε / 8)⌋₊ N c a (balCell N c₀ C₀)
     (fun q hq => (ha q hq).2) (hb N hN Q hQ hQ')
 
+/-! ### The kernel has zero mean over a full period -/
+
+/-- The kernel is `q`-periodic in its last argument. -/
+lemma K_periodic (q a n : ℕ) : K q a (n + q) = K q a n := by
+  have h1 : (n + q) % q = n % q := by
+    have h := Nat.add_mul_mod_self_left n q 1
+    rwa [Nat.mul_one] at h
+  have h2 : (n + q).Coprime q ↔ n.Coprime q := by
+    have h := Nat.coprime_add_mul_left_left n q 1
+    rwa [Nat.mul_one] at h
+  unfold K
+  simp only [h1, h2]
+
+/-- Over one full period the kernel sums to zero: exactly one residue hits `a`,
+and exactly `φ(q)` residues are coprime to `q`. -/
+lemma K_sum_range_eq_zero (q a : ℕ) : ∑ n ∈ Finset.range q, K q a n = 0 := by
+  classical
+  rcases Nat.eq_zero_or_pos q with hq | hq
+  · simp [K, hq]
+  have hq0 : (0 : ℝ) < q.totient := by exact_mod_cast q.totient_pos.mpr hq
+  have hcount : (∑ n ∈ Finset.range q, (if n % q = a % q then (1 : ℝ) else 0)) = 1 := by
+    have h0 : ∀ b ∈ Finset.range q, b ≠ a % q →
+        (if b % q = a % q then (1 : ℝ) else 0) = 0 := by
+      intro b hb hne
+      rw [Nat.mod_eq_of_lt (Finset.mem_range.mp hb), if_neg (fun hcon => hne hcon)]
+    have h1 : (a % q) ∉ Finset.range q →
+        (if (a % q) % q = a % q then (1 : ℝ) else 0) = 0 := by
+      intro h
+      exact absurd (Finset.mem_range.mpr (Nat.mod_lt _ hq)) h
+    rw [Finset.sum_eq_single (a % q) h0 h1, Nat.mod_eq_of_lt (Nat.mod_lt _ hq)]
+    simp
+  have hsum1 : (∑ n ∈ Finset.range q, (if n.Coprime q then (1 : ℝ) else 0)) = q.totient := by
+    rw [Finset.sum_boole,
+      Finset.filter_congr (fun n (_ : n ∈ Finset.range q) => Nat.coprime_comm),
+      Nat.totient_eq_card_coprime]
+  have hcop : (∑ n ∈ Finset.range q, (if n.Coprime q then (1 : ℝ) / (q.totient : ℝ) else 0))
+      = 1 := by
+    have hrecast : ∀ n : ℕ, (if n.Coprime q then (1 : ℝ) / (q.totient : ℝ) else 0)
+        = (if n.Coprime q then (1 : ℝ) else 0) / (q.totient : ℝ) := by
+      intro n
+      by_cases h : n.Coprime q
+      · rw [if_pos h, if_pos h]
+      · rw [if_neg h, if_neg h]
+        simp
+    simp_rw [hrecast]
+    rw [← Finset.sum_div, hsum1]
+    exact div_self hq0.ne'
+  have hsplit : (∑ n ∈ Finset.range q, K q a n)
+      = (∑ n ∈ Finset.range q, (if n % q = a % q then (1 : ℝ) else 0))
+        - (∑ n ∈ Finset.range q, (if n.Coprime q then (1 : ℝ) / (q.totient : ℝ) else 0)) := by
+    unfold K
+    rw [Finset.sum_sub_distrib]
+  rw [hsplit, hcount, hcop]
+  simp
+
+/-! ### Rotated periods and bounded partial sums -/
+
+/-- Shifting the starting point by one rotates the period: only the first and last
+terms trade places, and they are equal by periodicity. -/
+lemma sum_range_shift_one (f : ℕ → ℝ) (q s : ℕ) (hq : 1 ≤ q)
+    (hper : ∀ n, f (n + q) = f n) :
+    (∑ n ∈ Finset.range q, f (s + n))
+      = ∑ n ∈ Finset.range q, f ((s + 1) + n) := by
+  have hq1 : 1 + (q - 1) = q := by omega
+  have hsq : (s + 1) + (q - 1) = s + q := by omega
+  have hA := Finset.sum_range_add (fun n => f (s + n)) 1 (q - 1)
+  rw [hq1] at hA
+  -- hA : ∑ range q f (s + x) = f (s + 0) + ∑ range (q-1) f (s + (1 + x))
+  have hB := Finset.sum_range_succ (fun n => f ((s + 1) + n)) (q - 1)
+  rw [show (q - 1) + 1 = q by omega] at hB
+  -- hB : ∑ range q f (s+1+x) = ∑ range (q-1) f (s+1+x) + f ((s+1) + (q-1))
+  rw [hsq, hper s] at hB
+  rw [Finset.sum_range_one, Nat.add_zero] at hA
+  have hA' : (∑ x ∈ Finset.range (q - 1), f (s + (1 + x)))
+      = ∑ x ∈ Finset.range (q - 1), f ((s + 1) + x) :=
+    Finset.sum_congr rfl (fun x _ => congrArg f (Nat.add_assoc s 1 x).symm)
+  rw [hA'] at hA
+  rw [hA, hB]
+  exact add_comm _ _
+
+/-- A `q`-periodic function has the same sum over every full period, whatever the
+starting point. -/
+lemma sum_range_rotate (f : ℕ → ℝ) (q s : ℕ) (hq : 1 ≤ q)
+    (hper : ∀ n, f (n + q) = f n) :
+    (∑ n ∈ Finset.range q, f (s + n)) = ∑ n ∈ Finset.range q, f n := by
+  induction s with
+  | zero => simp
+  | succ s ih =>
+    exact (sum_range_shift_one f q s hq hper).symm.trans ih
+
+/-- The kernel sums to zero over **any** full period, starting anywhere. -/
+lemma K_sum_full_period (q a s : ℕ) (hq : 1 ≤ q) :
+    ∑ n ∈ Finset.Ico s (s + q), K q a n = 0 := by
+  have h := Finset.sum_Ico_eq_sum_range (fun n => K q a n) s (s + q)
+  rw [Nat.add_sub_cancel_left] at h
+  trace_state
+  have hrot : (∑ n ∈ Finset.range q, K q a (s + n)) = ∑ n ∈ Finset.range q, K q a n :=
+    sum_range_rotate (fun k => K q a k) q s hq (fun n => K_periodic q a n)
+  rw [hrot] at h
+  exact h.trans (K_sum_range_eq_zero q a)
+
+/-- Any block of `q` consecutive integers contributes zero. -/
+lemma K_sum_blocks (q a s t : ℕ) (hq : 1 ≤ q) :
+    ∑ n ∈ Finset.Ico s (s + q * t), K q a n = 0 := by
+  induction t with
+  | zero => simp
+  | succ t ih =>
+    rw [Nat.mul_succ]
+    have hsplit := Finset.sum_Ico_consecutive (fun n => K q a n)
+      (m := s) (n := s + q * t) (k := s + (q * t + q)) (by omega) (by omega)
+    have hblock : ∑ n ∈ Finset.Ico (s + q * t) (s + (q * t + q)), K q a n = 0 := by
+      have hb := K_sum_full_period q a (s + q * t) hq
+      rw [Nat.add_assoc] at hb
+      exact hb
+    rw [ih, hblock, add_zero] at hsplit
+    exact hsplit.symm
+
+/-- Partial sums of the kernel over any interval are bounded by `q`:
+`t` full periods contribute zero, and the remainder has fewer than `q` terms. -/
+lemma abs_K_sum_Ico_le (q a s L : ℕ) (hq : 1 ≤ q) :
+    |∑ n ∈ Finset.Ico s (s + L), K q a n| ≤ q := by
+  have hkey : q * (L / q) + L % q = L := Nat.div_add_mod L q
+  have hle : q * (L / q) ≤ L := by omega
+  have hsplit := Finset.sum_Ico_consecutive (fun n => K q a n)
+    (m := s) (n := s + q * (L / q)) (k := s + L) (by omega) (by omega)
+  have hblocks := K_sum_blocks q a s (L / q) hq
+  rw [hblocks, zero_add] at hsplit
+  have hcard : (Finset.Ico (s + q * (L / q)) (s + L)).card = L % q := by
+    simp
+    omega
+  have hrem : |∑ n ∈ Finset.Ico (s + q * (L / q)) (s + L), K q a n|
+      ≤ ((Finset.Ico (s + q * (L / q)) (s + L)).card : ℝ) := by
+    refine le_trans (Finset.abs_sum_le_sum_abs _ _) ?_
+    refine le_trans (Finset.sum_le_sum fun n _ => abs_K_le_one q a n) ?_
+    rw [Finset.sum_const, nsmul_one, hcard]
+  have hmod : (L % q : ℕ) ≤ q := (Nat.mod_lt L hq).le
+  calc |∑ n ∈ Finset.Ico s (s + L), K q a n|
+      = |∑ n ∈ Finset.Ico (s + q * (L / q)) (s + L), K q a n| := by
+        rw [← hsplit]
+    _ ≤ ((Finset.Ico (s + q * (L / q)) (s + L)).card : ℝ) := hrem
+    _ ≤ (q : ℝ) := by rw [hcard]; exact_mod_cast hmod
+
 end VaughanHyperbola

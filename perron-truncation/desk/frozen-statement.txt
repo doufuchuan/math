@@ -1,0 +1,13 @@
+by
+  classical
+  exact ∃ C : ℝ, 0 < C ∧ ∀ N M R : ℕ, 3 ≤ N → 0 < M → 0 < R → M*R ≤ N →
+    ∀ T : ℝ, 1 ≤ T → ∀ a : ℕ → ℕ → ℂ,
+    let B := (Finset.Ioc M (2*M)).product (Finset.Ioc R (2*R))
+    let X : ℝ := (N : ℝ)+1/2
+    let σ : ℝ := 1/Real.log (N : ℝ)
+    let kernel := fun (t : ℝ) (b : ℕ × ℕ) =>
+      let s := (σ : ℂ)+Complex.I*(t : ℂ)
+      Complex.exp (s*(Real.log (X/((b.1*b.2 : ℕ) : ℝ)) : ℂ))/s
+    ‖(∑ b ∈ B.filter (fun b => b.1*b.2 ≤ N), a b.1 b.2) -
+      (1/(2*(Real.pi : ℂ)))*(∫ t in -T..T, ∑ b ∈ B, a b.1 b.2 * kernel t b)‖ ≤
+      C*(N : ℝ)/T*(∑ b ∈ B, ‖a b.1 b.2‖)

@@ -1,0 +1,9 @@
+name = "goldbach_perron"
+
+[[require]]
+name = "mathlib"
+git = "https://github.com/leanprover-community/mathlib4"
+rev = "42016187e892c1851de2e03ed93829650f33b101"
+
+[[lean_lib]]
+name = "PerronFinal"

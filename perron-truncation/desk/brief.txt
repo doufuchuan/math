@@ -1,0 +1,4 @@
+{
+  "zh": "半整数核已逐个 k 估计。在有限矩形内交换积分与求和并取三角不等式，把截断误差明确落到真实系数的绝对值总和。此后平衡区与过渡区仍须对积分内同一频率的 Möbius 和给出节省。",
+  "en": "Use the accepted pointwise kernel at k=mr. Pull the finite sum through the integral and keep the absolute coefficient mass in the truncation error. This permits signed Vaughan weights inside the integral in both outstanding regions."
+}

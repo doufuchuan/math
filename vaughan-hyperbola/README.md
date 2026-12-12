@@ -193,6 +193,27 @@ Siegel–Walfisz / Bombieri–Vinogradov 型素数分布输入——这是研究
 
 **本仓库不主张、也不可能用现有 Mathlib 输入完成该题的完整证明。** 交付的是 8 层无条件形式化结构 + 精确到 EH 的缺口定位。这是对研究台题状态的诚实记录，而非证明主张。
 
+## 第九层（新增）：互补补全恒等式 + 双曲区边界项恒零
+
+把第七、八层合并，得到一对精确的互补恒等式，并据此证明：**在双曲区上，小除子修正项经 μ-补全后恰好为零**。
+
+| 引理 | 内容 |
+|---|---|
+| `betaSmallAF` / `lamTruncLe` | 小除子部分与小端截断 Λ_{≤V} 的算术函数包装 |
+| `betaSmallAF_eq_log_sub_betaAF` | β^{≤V} = log − β_V（逐点） |
+| **`mu_mul_betaSmallAF`** | **互补补全**：μ * β^{≤V} = Λ_{≤V}，由 μ*log=Λ（Mathlib `moebius_mul_log_eq_vonMangoldt`）与第七层 μ*β_V=Λ_{>V} 相减得到 |
+| `completion_pointwise_small` | 逐点：Σ_{m|n} μ(m) β^{≤V}(n/m) = 1_{n≤V}·Λ(n) |
+| **`mu_betaSmall_hyperbola_vanish`** | **双曲区边界项恒零**：若 V≤U² 且 U<m、U<r，则 Σ_{d|mr} μ(d) β^{≤V}(mr/d) = 0 |
+
+### 意义
+
+把第七、九层合起来看，在双曲区 n=mr（m,r>U，V≤U²）上：
+
+- μ*β_V = Λ_{>V}(n) = Λ(n)（因 n>V），
+- μ*β^{≤V}(n) = Λ_{≤V}(n) = 0（本层）。
+
+即**在整个双曲区，von Mangoldt 权重完全由「大端」β_V 承载，小端修正项贡献恒为零**。这正是 Vaughan 双曲方法里"边界项消失"的精确代数版本，完全无条件、公理仅 [propext, choice, Quot.sound]。它把对称双曲和的主项精确定位为 Λ_{>V}，把剩余的全部困难隔离到 Λ-和的一致分布（Elliott–Halberstam 层），而不是分散在边界修正上。
+
 ## 与 `perron-truncation/` 的关系
 
 [`../perron-truncation/`](../perron-truncation/) 交付的是**与素数无关的核层**
@@ -210,9 +231,10 @@ Siegel–Walfisz / Bombieri–Vinogradov 型素数分布输入——这是研究
 'VaughanHyperbola.hyperbolaSum_abs_le'            depends on axioms: [propext, choice, Quot.sound]
 'VaughanHyperbola.completion_pointwise'          depends on axioms: [propext, choice, Quot.sound]
 'VaughanHyperbola.beta_eq_log_sub_betaSmall'     depends on axioms: [propext, choice, Quot.sound]
+'VaughanHyperbola.mu_betaSmall_hyperbola_vanish'  depends on axioms: [propext, choice, Quot.sound]
 ```
 
-**1367 行、71 个声明、`0` 处 `sorry`**、0 编译错误（更新于本仓库同一期，含第二至八层）。
+**1424 行、77 个声明、`0` 处 `sorry`**、0 编译错误（更新于本仓库同一期，含第二至九层）。
 
 ## 状态与声明
 

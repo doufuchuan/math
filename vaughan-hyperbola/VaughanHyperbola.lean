@@ -323,7 +323,6 @@ lemma K_sum_full_period (q a s : ℕ) (hq : 1 ≤ q) :
     ∑ n ∈ Finset.Ico s (s + q), K q a n = 0 := by
   have h := Finset.sum_Ico_eq_sum_range (fun n => K q a n) s (s + q)
   rw [Nat.add_sub_cancel_left] at h
-  trace_state
   have hrot : (∑ n ∈ Finset.range q, K q a (s + n)) = ∑ n ∈ Finset.range q, K q a n :=
     sum_range_rotate (fun k => K q a k) q s hq (fun n => K_periodic q a n)
   rw [hrot] at h
@@ -369,5 +368,176 @@ lemma abs_K_sum_Ico_le (q a s L : ℕ) (hq : 1 ≤ q) :
         rw [← hsplit]
     _ ≤ ((Finset.Ico (s + q * (L / q)) (s + L)).card : ℝ) := hrem
     _ ≤ (q : ℝ) := by rw [hcard]; exact_mod_cast hmod
+
+/-! ### Abel (partial) summation
+
+The next reduction step towards the frozen statement: a weighted kernel sum is
+controlled by the *partial sums* of the kernel and the *variation* of the weight.
+Since `abs_K_sum_Ico_le` bounds every partial sum of `K` by `q`, any weight of
+bounded variation yields an `O(q)` window bound.  This is the analytic engine that
+will compress the `m`-direction cancellation of the Vaughan decomposition: the
+window sums `Σ_{r ∈ cell(m,·)} β(r) K_q(a)(m r)` become `O(q · mass)` instead of
+`O(Σ β)` once the weight has controlled variation. -/
+
+/-- Discrete telescoping over `range L`. -/
+lemma sum_range_sub_succ_telescope (F : ℕ → ℝ) (L : ℕ) :
+    ∑ i ∈ Finset.range L, (F i - F (i + 1)) = F 0 - F L := by
+  induction L with
+  | zero => simp
+  | succ L ih =>
+    rw [Finset.sum_range_succ, ih]
+    ring
+
+/-- Discrete telescoping over an arbitrary interval `Ico s t` with `s ≤ t`. -/
+lemma sum_Ico_sub_succ_telescope (F : ℕ → ℝ) (s t : ℕ) (hst : s ≤ t) :
+    ∑ n ∈ Finset.Ico s t, (F n - F (n + 1)) = F s - F t := by
+  rw [Finset.sum_Ico_eq_sum_range]
+  have hte : (∑ k ∈ Finset.range (t - s), (F (s + k) - F (s + k + 1)))
+      = ∑ k ∈ Finset.range (t - s),
+        ((fun i => F (s + i)) k - (fun i => F (s + i)) (k + 1)) :=
+    Finset.sum_congr rfl fun k _ => rfl
+  rw [hte, sum_range_sub_succ_telescope]
+  rw [Nat.add_zero]
+  have ht : s + (t - s) = t := by omega
+  rw [ht]
+
+/-- A one-point interval sums to its single value. -/
+lemma sum_Ico_single (f : ℕ → ℝ) (t : ℕ) :
+    ∑ n ∈ Finset.Ico t (t + 1), f n = f t := by
+  rw [Finset.sum_eq_single t]
+  · intro b hb hne
+    have hbeq : b = t := by
+      have := Finset.mem_Ico.mp hb
+      omega
+    exact absurd hbeq hne
+  · exact fun h => absurd (Finset.mem_Ico.mpr ⟨Nat.le_refl t, Nat.lt_succ_self t⟩) h
+
+/-- Discrete Abel summation identity: the weights of `g` are shifted onto the
+partial sums of `g`, times the differences of `f`. -/
+lemma abel_identity (g f : ℕ → ℝ) (s t : ℕ) (hst : s ≤ t) :
+    ∑ n ∈ Finset.Ico s t, g n * f n
+      = (∑ n ∈ Finset.Ico s t, g n) * f t
+        - ∑ n ∈ Finset.Ico s t, (∑ m ∈ Finset.Ico s (n + 1), g m) * (f (n + 1) - f n) := by
+  induction t with
+  | zero =>
+    have h0 : s = 0 := by omega
+    subst h0
+    simp
+  | succ t ih =>
+    rcases le_or_gt s t with hst' | hge
+    · have hL : (∑ n ∈ Finset.Ico s (t + 1), g n * f n)
+        = (∑ n ∈ Finset.Ico s t, g n * f n) + g t * f t := by
+        rw [← Finset.sum_Ico_consecutive (fun n => g n * f n)
+          (m := s) (n := t) (k := t + 1) (by omega) (by omega)]
+        simp only [sum_Ico_single]
+      have hP : (∑ n ∈ Finset.Ico s (t + 1),
+            (∑ m ∈ Finset.Ico s (n + 1), g m) * (f (n + 1) - f n))
+          = (∑ n ∈ Finset.Ico s t, (∑ m ∈ Finset.Ico s (n + 1), g m) * (f (n + 1) - f n))
+            + (∑ m ∈ Finset.Ico s (t + 1), g m) * (f (t + 1) - f t) := by
+        rw [← Finset.sum_Ico_consecutive
+          (fun n => (∑ m ∈ Finset.Ico s (n + 1), g m) * (f (n + 1) - f n))
+          (m := s) (n := t) (k := t + 1) (by omega) (by omega)]
+        simp only [sum_Ico_single]
+      have hG : (∑ n ∈ Finset.Ico s (t + 1), g n) = (∑ n ∈ Finset.Ico s t, g n) + g t := by
+        rw [← Finset.sum_Ico_consecutive (fun n => g n)
+          (m := s) (n := t) (k := t + 1) (by omega) (by omega)]
+        simp only [sum_Ico_single]
+      rw [hL, ih hst', hP, hG]
+      ring
+    · -- degenerate window `s = t + 1`: everything is empty
+      have hseq : s = t + 1 := by omega
+      subst hseq
+      simp
+
+/-- Abel bound: if every partial sum of `g` on the window is bounded by `B`, then
+the weighted sum is at most `B` times (last weight + total variation of `f`). -/
+lemma abel_bound (g f : ℕ → ℝ) (s t : ℕ) (hst : s ≤ t) (B : ℝ)
+    (hB : ∀ k, s ≤ k → k ≤ t → |∑ m ∈ Finset.Ico s k, g m| ≤ B) :
+    |∑ n ∈ Finset.Ico s t, g n * f n|
+      ≤ B * (|f t| + ∑ n ∈ Finset.Ico s t, |f (n + 1) - f n|) := by
+  have h1 : |(∑ n ∈ Finset.Ico s t, g n) * f t| ≤ B * |f t| := by
+    rw [abs_mul]
+    exact mul_le_mul_of_nonneg_right (hB t hst (Nat.le_refl t)) (abs_nonneg _)
+  have hmem : ∀ n ∈ Finset.Ico s t, s ≤ n + 1 ∧ n + 1 ≤ t := by
+    intro n hn
+    have := Finset.mem_Ico.mp hn
+    omega
+  have h2 : |∑ n ∈ Finset.Ico s t, (∑ m ∈ Finset.Ico s (n + 1), g m) * (f (n + 1) - f n)|
+      ≤ B * ∑ n ∈ Finset.Ico s t, |f (n + 1) - f n| := by
+    calc |∑ n ∈ Finset.Ico s t, (∑ m ∈ Finset.Ico s (n + 1), g m) * (f (n + 1) - f n)|
+        ≤ ∑ n ∈ Finset.Ico s t, |(∑ m ∈ Finset.Ico s (n + 1), g m) * (f (n + 1) - f n)| :=
+          Finset.abs_sum_le_sum_abs _ _
+      _ = ∑ n ∈ Finset.Ico s t, |∑ m ∈ Finset.Ico s (n + 1), g m| * |f (n + 1) - f n| :=
+          Finset.sum_congr rfl fun n _ => abs_mul _ _
+      _ ≤ ∑ n ∈ Finset.Ico s t, B * |f (n + 1) - f n| :=
+          Finset.sum_le_sum fun n hn =>
+            mul_le_mul_of_nonneg_right (hB _ (hmem n hn).1 (hmem n hn).2) (abs_nonneg _)
+      _ = B * ∑ n ∈ Finset.Ico s t, |f (n + 1) - f n| :=
+          (Finset.mul_sum _ _ _).symm
+  calc |∑ n ∈ Finset.Ico s t, g n * f n|
+      = |(∑ n ∈ Finset.Ico s t, g n) * f t
+          - ∑ n ∈ Finset.Ico s t, (∑ m ∈ Finset.Ico s (n + 1), g m) * (f (n + 1) - f n)| := by
+        rw [abel_identity g f s t hst]
+    _ ≤ B * (|f t| + ∑ n ∈ Finset.Ico s t, |f (n + 1) - f n|) := by
+        rw [abs_le]
+        have hA := abs_le.mp h1
+        have hS := abs_le.mp h2
+        constructor
+        · linarith
+        · linarith
+
+/-- Abel bound specialised to the Ramanujan kernel: every partial sum of `K` is
+bounded by `q`, so a weighted window sum is `O(q · variation)`. -/
+lemma abel_kernel_bound (q a : ℕ) (hq : 1 ≤ q) (f : ℕ → ℝ) (s t : ℕ) (hst : s ≤ t) :
+    |∑ n ∈ Finset.Ico s t, K q a n * f n|
+      ≤ (q : ℝ) * (|f t| + ∑ n ∈ Finset.Ico s t, |f (n + 1) - f n|) := by
+  refine abel_bound (K q a) f s t hst (q : ℝ) ?_
+  intro k hk1 hk2
+  have hks : k = s + (k - s) := by omega
+  rw [hks]
+  exact_mod_cast abs_K_sum_Ico_le q a s (k - s) hq
+
+/-- Kernel against the weight `1/√(n+1)`: the Abel variation sum telescopes
+exactly, leaving the clean window bound `q / √(s+1)`. -/
+lemma abel_kernel_sqrt_bound (q a : ℕ) (hq : 1 ≤ q) (s t : ℕ) (hst : s ≤ t) :
+    |∑ n ∈ Finset.Ico s t, K q a n / Real.sqrt ((n + 1 : ℕ) : ℝ)|
+      ≤ (q : ℝ) / Real.sqrt ((s + 1 : ℕ) : ℝ) := by
+  have hkey : |∑ n ∈ Finset.Ico s t, K q a n * (1 / Real.sqrt ((n + 1 : ℕ) : ℝ))|
+      ≤ (q : ℝ) * (|(1 : ℝ) / Real.sqrt ((t + 1 : ℕ) : ℝ)|
+        + ∑ n ∈ Finset.Ico s t, |1 / Real.sqrt ((n + 1 + 1 : ℕ) : ℝ)
+            - 1 / Real.sqrt ((n + 1 : ℕ) : ℝ)|) :=
+    abel_kernel_bound q a hq (fun n => (1 : ℝ) / Real.sqrt ((n + 1 : ℕ) : ℝ)) s t hst
+  have hmono : ∀ n : ℕ, (1 : ℝ) / Real.sqrt ((n + 1 + 1 : ℕ) : ℝ)
+        ≤ 1 / Real.sqrt ((n + 1 : ℕ) : ℝ) := by
+    intro n
+    exact one_div_le_one_div_of_le (by positivity)
+      (Real.sqrt_le_sqrt (by exact_mod_cast Nat.succ_le_succ (Nat.le_succ n)))
+  have habs : ∀ n : ℕ, |(1 : ℝ) / Real.sqrt ((n + 1 + 1 : ℕ) : ℝ)
+        - 1 / Real.sqrt ((n + 1 : ℕ) : ℝ)|
+      = 1 / Real.sqrt ((n + 1 : ℕ) : ℝ) - 1 / Real.sqrt ((n + 1 + 1 : ℕ) : ℝ) := by
+    intro n
+    rw [abs_sub_comm]
+    exact abs_of_nonneg (sub_nonneg.mpr (hmono n))
+  have hft : |(1 : ℝ) / Real.sqrt ((t + 1 : ℕ) : ℝ)|
+      = 1 / Real.sqrt ((t + 1 : ℕ) : ℝ) :=
+    abs_of_nonneg (div_nonneg (by norm_num) (Real.sqrt_nonneg _))
+  have htel : (∑ n ∈ Finset.Ico s t,
+        (1 / Real.sqrt ((n + 1 : ℕ) : ℝ) - 1 / Real.sqrt ((n + 1 + 1 : ℕ) : ℝ)))
+      = 1 / Real.sqrt ((s + 1 : ℕ) : ℝ) - 1 / Real.sqrt ((t + 1 : ℕ) : ℝ) :=
+    sum_Ico_sub_succ_telescope (fun n => (1 : ℝ) / Real.sqrt ((n + 1 : ℕ) : ℝ)) s t hst
+  have hvar : ∑ n ∈ Finset.Ico s t,
+        |(1 : ℝ) / Real.sqrt ((n + 1 + 1 : ℕ) : ℝ) - 1 / Real.sqrt ((n + 1 : ℕ) : ℝ)|
+      = 1 / Real.sqrt ((s + 1 : ℕ) : ℝ) - 1 / Real.sqrt ((t + 1 : ℕ) : ℝ) := by
+    rw [Finset.sum_congr rfl (fun n (_ : n ∈ Finset.Ico s t) => habs n)]
+    exact htel
+  rw [hft, hvar] at hkey
+  have hsum : (∑ n ∈ Finset.Ico s t, K q a n * (1 / Real.sqrt ((n + 1 : ℕ) : ℝ)))
+      = ∑ n ∈ Finset.Ico s t, K q a n / Real.sqrt ((n + 1 : ℕ) : ℝ) :=
+    Finset.sum_congr rfl fun n _ => mul_one_div _ _
+  rw [hsum] at hkey
+  rw [show ((q : ℝ) * (1 / Real.sqrt ((t + 1 : ℕ) : ℝ)
+        + (1 / Real.sqrt ((s + 1 : ℕ) : ℝ) - 1 / Real.sqrt ((t + 1 : ℕ) : ℝ)))
+      = (q : ℝ) / Real.sqrt ((s + 1 : ℕ) : ℝ)) from by ring] at hkey
+  exact hkey
 
 end VaughanHyperbola

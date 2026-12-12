@@ -78,6 +78,28 @@ $$Q\cdot(\log N)^{A+2}\log(N/U)\ \gtrsim\ N^{1-\varepsilon}(\log N)^{A+2}.$$
 这一层的用途：把任意前缀和 $\bigl|\sum_{n\le y}K_q(a)(n)\bigr|$ 控制在 $\le q$，配合分部求和（Abel），
 就能把 brief 中「离对角总额」化为 $O(Q\sum_h B_h)$ 形状的预算——这正是父题到本题所需的那一步。
 
+## 第三层（新增）：离散 Abel 求和引擎
+
+第二层的部分和界 + 分部求和，合成加权窗口估计——全部无条件、纯实数：
+
+| 引理 | 内容 |
+|---|---|
+| `sum_range_sub_succ_telescope` / `sum_Ico_sub_succ_telescope` | 离散 telescoping：$\sum_{n\in[s,t)}(F(n)-F(n{+}1))=F(s)-F(t)$（$s\le t$，含退化窗口） |
+| `sum_Ico_single` | 单点区间求和 |
+| **`abel_identity`** | **离散 Abel 恒等式**：$\sum_{n\in[s,t)}g(n)f(n)=\bigl(\sum_{[s,t)}g\bigr)f(t)-\sum_{n\in[s,t)}\Bigl(\sum_{m\in[s,n]}g\Bigr)\bigl(f(n{+}1)-f(n)\bigr)$——权重全部转移到 $g$ 的部分和与 $f$ 的差分上 |
+| **`abel_bound`** | **Abel 界**：若 $g$ 在窗口上的一切部分和 $\le B$，则 $\bigl|\sum g f\bigr|\le B\cdot\bigl(|f(t)|+\sum_{[s,t)}|f(n{+}1)-f(n)|\bigr)$（末项权 + 总变差） |
+| **`abel_kernel_bound`** | 特化到 Ramanujan 核：$\bigl|\sum_{[s,t)}K_q(a)(n)f(n)\bigr|\le q\cdot\bigl(|f(t)|+\sum|\Delta f|\bigr)$——由 `abs_K_sum_Ico_le` 直接给出 $B=q$ |
+| **`abel_kernel_sqrt_bound`** | 权 $f(n)=1/\sqrt{n+1}$：变差和恰好 telescopes（$\sum|\Delta f|=f(s)-f(t)$），得干净闭式 $\bigl|\sum_{[s,t)}K_q(a)(n)/\sqrt{n+1}\bigr|\le q/\sqrt{s+1}$ |
+
+数学要点：`abel_identity` 的归纳证明在**退化窗口** $s=t+1$ 处需要单独处理（此时 $s\le t$ 不成立、
+区间为空、恒等式两边皆为 0），主情形用 `Finset.sum_Ico_consecutive` 在端点 $t$ 拆和后 `ring` 收尾。
+`abel_kernel_sqrt_bound` 之所以能从 Abel 界的 $(|f(t)|+\text{变差})$ 压成单项 $q/\sqrt{s+1}$，
+是因为 $1/\sqrt{n+1}$ 单调递减、变差和 telescopes 到 $f(s)-f(t)$，与末项恰好相消。
+
+**对缺口的意义**：窗口型和 $\sum_{r\in\text{cell}}\beta_U(r)\,K_q(a)(mr)$ 中 $\beta$ 是递增截断和、
+粗糙；但 Abel 引擎说明**任何**有界变差的权重都只需付 $O(q)$——下一层把 $\beta$-质量预算
+$B_h$（二进块）与核的部分和界拼接，即可把 brief 中的「离对角总额」压成 $O(Q\sum_h B_h)$。
+
 ## 与 `perron-truncation/` 的关系
 
 [`../perron-truncation/`](../perron-truncation/) 交付的是**与素数无关的核层**
@@ -95,7 +117,7 @@ $$Q\cdot(\log N)^{A+2}\log(N/U)\ \gtrsim\ N^{1-\varepsilon}(\log N)^{A+2}.$$
 'VaughanHyperbola.hyperbolaSum_abs_le'            depends on axioms: [propext, choice, Quot.sound]
 ```
 
-**373 行、31 个声明、`0` 处 `sorry`**、0 编译错误（更新于本仓库同一期，含第二层）。
+**543 行、38 个声明、`0` 处 `sorry`**、0 编译错误（更新于本仓库同一期，含第二、三层）。
 
 ## 状态与声明
 

@@ -23,23 +23,29 @@ lake env lean -DautoImplicit=false -DrelaxedAutoImplicit=false --tstack=131072 V
 ```lean
 #print axioms VaughanHyperbola.hyperbola_task_of_uniform_budget
 #print axioms VaughanHyperbola.hyperbolaSum_abs_le
+#print axioms VaughanHyperbola.abel_kernel_sqrt_bound
+#print axioms VaughanHyperbola.abel_kernel_bound
+#print axioms VaughanHyperbola.abel_identity
 ```
 
-预期输出：
+预期输出（2026-12-12 实测）：
 
 ```
 'VaughanHyperbola.hyperbola_task_of_uniform_budget' depends on axioms: [propext, choice, Quot.sound]
-'VaughanHyperbola.hyperbolaSum_abs_le'            depends on axioms: [propext, choice, Quot.sound]
-'VaughanHyperbola.abs_K_sum_Ico_le'               depends on axioms: [propext, choice, Quot.sound]
-'VaughanHyperbola.K_sum_full_period'              depends on axioms: [propext, choice, Quot.sound]
+'VaughanHyperbola.hyperbolaSum_abs_le'              depends on axioms: [propext, choice, Quot.sound]
+'VaughanHyperbola.abel_kernel_sqrt_bound'           depends on axioms: [propext, choice, Quot.sound]
+'VaughanHyperbola.abel_kernel_bound'                depends on axioms: [propext, choice, Quot.sound]
+'VaughanHyperbola.abel_identity'                    depends on axioms: [propext, choice, Quot.sound]
+'VaughanHyperbola.abs_K_sum_Ico_le'                 depends on axioms: [propext, choice, Quot.sound]
+'VaughanHyperbola.K_sum_full_period'                depends on axioms: [propext, choice, Quot.sound]
 ```
 
 ## 规模
 
 ```bash
-wc -l VaughanHyperbola.lean          # 373
+wc -l VaughanHyperbola.lean          # 543
 grep -c "sorry" VaughanHyperbola.lean # 0
-grep -cE "^(theorem|lemma|noncomputable def|def) " VaughanHyperbola.lean  # 31
+grep -cE "^(theorem|lemma|noncomputable def|def) " VaughanHyperbola.lean  # 38
 ```
 
 ## 用到的 Mathlib 事实（便于日后复查）
@@ -51,6 +57,14 @@ grep -cE "^(theorem|lemma|noncomputable def|def) " VaughanHyperbola.lean  # 31
 | $\mu(n)\in\{-1,0,1\}$ | `ArithmeticFunction.moebius_eq_or` |
 | $b^{\lfloor\log_b x\rfloor}\le x$ | `Nat.pow_log_le_self` |
 | $|\sum f|\le\sum|f|$ | `Finset.abs_sum_le_sum_abs` |
+| $\sqrt a\le\sqrt b$（$a\le b$） | `Real.sqrt_le_sqrt` |
+| $1/b\le1/a$（$a\le b$, $0<b$） | `one_div_le_one_div_of_le` |
+| $|a b|=|a|\,|b|$ | `abs_mul` |
+| $|a\le b|\leftrightarrow a\le b\wedge -a\le b$ | `abs_le` |
+| 乘右侧非负因子保序 | `mul_le_mul_of_nonneg_right` |
+| $b\cdot\sum f=\sum b f$ | `Finset.mul_sum` |
+| $Ico$ 拆段求和 | `Finset.sum_Ico_consecutive` |
+| $a\cdot(1/b)=a/b$ | `mul_one_div` |
 | 子集上的非负函数求和单调 | `Finset.sum_le_sum_of_subset_of_nonneg` |
 
 ## 与台方冻结命题的对应

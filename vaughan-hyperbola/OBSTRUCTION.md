@@ -107,3 +107,47 @@ submit it, and we record this obstruction so future work is not wasted on it.
 The productive options are (a) assume EH/GRH as a hypothesis and formalize the
 conditional implication, or (b) work on tasks whose statements are within reach
 of current formalizations.
+
+---
+
+## 7. Update 2026-12-12: GRH has now been Lean-verified — this does NOT change the obstruction
+
+**New fact.** On 2026-11-20 Levent Alpöge (with Claude) released a Lean proof of RH and
+Dirichlet GRH (~17.4M lines, 175,187 modules, Mathlib v4.33.1). On 2026-11-21 the Lean FRO
+and Mathlib Initiative jointly certified it; five core theorems
+(`riemannHypothesis`, `riemannZeta_eq_zero_re`, `LFunction_ne_zero_of_half_lt_re`,
+`LFunction_eq_zero_re`, `LFunction_eq_zero_re_of_isPrimitive`) depend only on
+`[propext, Classical.choice, Quot.sound]`, with 0 `sorry`/`axiom`, and were checked by
+Lean's kernel plus independent kernels (nanoda, con-leche, con-ron, lean4lean). The site now
+allows importing `ResearchSupport.GRH` to use these five theorems (confirmed in the CLI:
+`_GRH_IMPORT_RE` in `leck_preflight.py`, dedicated GRH resource quota in `submissions.py`).
+
+**Why this still does not prove the frozen statement.** GRH controls *each modulus*
+separately. Under GRH, for a single modulus `q`,
+
+    ψ(x;q,a) = x/φ(q) + O(x^(1/2) (log x)^2).
+
+Summing this term-by-term over `q ∈ (Q,2Q]` gives
+
+    Σ_q max_a |ψ(x;q,a) − x/φ(q)| ≪ Q · x^(1/2) (log x)^2,
+
+which is `≪ x/(log x)^A` only when `Q ≲ x^(1/2) (log x)^(−A−2)` — exactly the
+Bombieri–Vinogradov ceiling. The frozen task requires `Q` up to `N^(1−ε)` and an
+*unrestricted max* over residue classes with arbitrary per-modulus signs. GRH gives no
+cancellation *between* moduli (it is a statement about individual L-functions; the
+absolute values plus the large-sieve `Q²` barrier remain). Kedlaya's MIT 18.785 notes
+state verbatim: *"EH ... is not known to follow from GRH ... Even [the weak version with
+Q = x^(1/2+ε)] does not follow from GRH."*
+
+So even granting the five verified GRH theorems, the frozen statement's
+`Q ≤ N^(1−ε)` range is unreachable. The gap is structural, not a matter of formalization
+effort. The only route that GRH unlocks is the *new* conditional tasks whose frozen
+statements are themselves phrased as `GRH → conclusion` (the `alpoge-route-*` family),
+where the five verified theorems discharge the premise and only the conclusion remains —
+a genuinely different proposition from this one.
+
+**Submission mechanics (unchanged).** A conditional theorem `EH → frozen` or `GRH → frozen`
+still cannot be submitted to *this* task: `leck match` requires the proved theorem's type to
+equal the bare frozen statement, and GRH is not among the task's allowed imports
+(`imports: None`). The site's GRH channel applies only to tasks explicitly whitelisted for it.
+

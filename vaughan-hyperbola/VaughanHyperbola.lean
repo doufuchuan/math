@@ -1305,4 +1305,63 @@ lemma completion_pointwise (V n : ℕ) :
   rw [Nat.sum_divisorsAntidiagonal (fun i j => ((ArithmeticFunction.moebius : ArithmeticFunction ℝ) i) * betaAF V j)] at h
   simpa [lamTrunc, betaAF] using h
 
+
+/-! ### Layer 8: the Vaughan Type-I/II split of `beta`
+
+The completion identity of Layer 7 is the analytic heart, but its remaining
+Λ-sum is governed by prime distribution in arithmetic progressions (Siegel–
+Walfisz / Bombieri–Vinogradov / Elliott–Halberstam), which Mathlib does **not**
+provide at the strength `2Q ≤ N^(1−ε)`.  This layer records the standard
+Vaughan decomposition of the weight itself:
+
+  `β_V(r) = log r − Σ_{d | r, d ≤ V} Λ(d)`,
+
+i.e. a "log" main part plus a divisor sum over **small** divisors `d ≤ V`.
+This is the Type-I/II split that Vaughan's identity exploits; with `V = U =
+N^(ε/8)` the small-divisor part is a short-range convolution.
+-/
+
+/-- Small-divisor part of the Vaughan split: `Σ_{d | r, d ≤ V} Λ(d)`. -/
+noncomputable def betaSmall (V r : ℕ) : ℝ :=
+  ∑ d ∈ r.divisors.filter (fun d => d ≤ V), ArithmeticFunction.vonMangoldt d
+
+/-- **Vaughan split**: `β_V(r) = log r − betaSmall V r`. -/
+lemma beta_eq_log_sub_betaSmall (V r : ℕ) :
+    beta V r = Real.log (r : ℝ) - betaSmall V r := by
+  unfold beta betaSmall
+  rw [← ArithmeticFunction.vonMangoldt_sum (n := r)]
+  have hpart := Finset.sum_filter_add_sum_filter_not r.divisors (fun d => d ≤ V)
+    (fun d => ArithmeticFunction.vonMangoldt d)
+  have hnot : r.divisors.filter (fun d => ¬ d ≤ V) = r.divisors.filter (fun d => V < d) := by
+    ext d; simp [not_le]
+  rw [hnot] at hpart
+  linarith
+
+/-- The small-divisor part is nonnegative. -/
+lemma betaSmall_nonneg (V r : ℕ) : 0 ≤ betaSmall V r := by
+  unfold betaSmall
+  exact Finset.sum_nonneg (fun d _ => ArithmeticFunction.vonMangoldt_nonneg)
+
+/-- `betaSmall` is bounded above by `log r`, hence by the full `beta V r`
+    plus that bound.  Consequence: `beta V r + betaSmall V r = log r`. -/
+lemma beta_add_betaSmall (V r : ℕ) : beta V r + betaSmall V r = Real.log (r : ℝ) := by
+  rw [beta_eq_log_sub_betaSmall V r]
+  ring
+
+/-- Trivial bound on the small-divisor part: it is at most `log r`
+    (all terms nonnegative and the full divisor sum is `log r`). -/
+lemma betaSmall_le_log (V r : ℕ) : betaSmall V r ≤ Real.log (r : ℝ) := by
+  have hsum := ArithmeticFunction.vonMangoldt_sum (n := r)
+  unfold betaSmall
+  -- small-divisor sum ≤ full divisor sum (nonnegative terms, subset)
+  have hsub : r.divisors.filter (fun d => d ≤ V) ⊆ r.divisors := by
+    intro d hd; exact (Finset.mem_filter.mp hd).1
+  have hle : (∑ d ∈ r.divisors.filter (fun d => d ≤ V), ArithmeticFunction.vonMangoldt d) ≤
+      ∑ d ∈ r.divisors, ArithmeticFunction.vonMangoldt d := by
+    exact Finset.sum_le_sum_of_subset_of_nonneg hsub (by
+      intro d hd₁ hd₂
+      exact ArithmeticFunction.vonMangoldt_nonneg)
+  rw [hsum] at hle
+  exact hle
+
 end VaughanHyperbola

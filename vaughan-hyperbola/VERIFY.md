@@ -36,6 +36,7 @@ lake env lean -DautoImplicit=false -DrelaxedAutoImplicit=false --tstack=131072 V
 #print axioms VaughanHyperbola.betaAF_eq_lamTrunc_mul_zeta
 #print axioms VaughanHyperbola.mu_mul_betaAF
 #print axioms VaughanHyperbola.completion_pointwise
+#print axioms VaughanHyperbola.beta_eq_log_sub_betaSmall
 ```
 
 预期输出（2026-12-12 实测）：
@@ -50,14 +51,15 @@ lake env lean -DautoImplicit=false -DrelaxedAutoImplicit=false --tstack=131072 V
 'VaughanHyperbola.K_sum_full_period'                depends on axioms: [propext, choice, Quot.sound]
 'VaughanHyperbola.mu_mul_betaAF'                    depends on axioms: [propext, choice, Quot.sound]
 'VaughanHyperbola.completion_pointwise'             depends on axioms: [propext, choice, Quot.sound]
+'VaughanHyperbola.beta_eq_log_sub_betaSmall'        depends on axioms: [propext, choice, Quot.sound]
 ```
 
 ## 规模
 
 ```bash
-wc -l VaughanHyperbola.lean          # 1308
+wc -l VaughanHyperbola.lean          # 1367
 grep -c "sorry" VaughanHyperbola.lean # 0
-grep -cE "^(theorem|lemma|noncomputable def|def) " VaughanHyperbola.lean  # 66
+grep -cE "^(theorem|lemma|noncomputable def|def) " VaughanHyperbola.lean  # 71
 ```
 
 ## 用到的 Mathlib 事实（便于日后复查）

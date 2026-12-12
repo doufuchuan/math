@@ -171,6 +171,28 @@ Mangoldt 函数。这正是双曲和方法的解析心脏：把平衡 cell 上�
 Siegel–Walfisz / Bombieri–Vinogradov 型素数分布输入——这是研究台题的真正难点，
 本仓库**不主张**已完成。
 
+## 第八层（新增）：Vaughan 型 Type-I/II 分解 + 素数分布边界
+
+第七层的补全恒等式把解析核心压缩到 Λ-和。本层记录权本身的 Vaughan 分解，并**明确标注**剩余步骤的输入边界。
+
+| 引理 | 内容 |
+|---|---|
+| `betaSmall` | 小除子部分 $\beta^{\le V}(r)=\sum_{d\mid r,\ d\le V}\Lambda(d)$ |
+| **`beta_eq_log_sub_betaSmall`** | **Vaughan 分解**：$\beta_V(r)=\log r-\beta^{\le V}(r)$ |
+| `betaSmall_nonneg` / `betaSmall_le_log` | $0\le\beta^{\le V}(r)\le\log r$ |
+| `beta_add_betaSmall` | $\beta_V(r)+\beta^{\le V}(r)=\log r$ |
+
+### 为什么这道题无法在当前 Mathlib 内闭合（重要）
+
+本轮核查了 `Mathlib/NumberTheory` 的素数分布资源：
+
+- **有**：定性 PNT（`WeakPNT.lean` 的 `tendsto_psi_div_atTop`）、**固定模数**的算术级数 PNT（`tendsto_sum_log_prime_modEq_div_atTop`）、Dirichlet 定理；
+- **没有**：Siegel–Walfisz、Bombieri–Vinogradov、**Elliott–Halberstam**，也没有任何对 $q$ 一致、带显式 $N/(\log N)^A$ 误差的估计。
+
+而冻结命题允许 $2Q\le N^{1-\varepsilon}$（$q$ 大到接近 $N$），要求 $\forall A$ 的 $C\,N/(\log N)^A$ 节省——这正是 **Elliott–Halberstam** 型命题（Vaughan 加权版本）的强度。EH 是著名未解决猜想，即使在 GRH 下也只到 $q\le N^{1/2}\log^B$。因此：
+
+**本仓库不主张、也不可能用现有 Mathlib 输入完成该题的完整证明。** 交付的是 8 层无条件形式化结构 + 精确到 EH 的缺口定位。这是对研究台题状态的诚实记录，而非证明主张。
+
 ## 与 `perron-truncation/` 的关系
 
 [`../perron-truncation/`](../perron-truncation/) 交付的是**与素数无关的核层**
@@ -187,9 +209,10 @@ Siegel–Walfisz / Bombieri–Vinogradov 型素数分布输入——这是研究
 'VaughanHyperbola.hyperbola_task_of_uniform_budget' depends on axioms: [propext, choice, Quot.sound]
 'VaughanHyperbola.hyperbolaSum_abs_le'            depends on axioms: [propext, choice, Quot.sound]
 'VaughanHyperbola.completion_pointwise'          depends on axioms: [propext, choice, Quot.sound]
+'VaughanHyperbola.beta_eq_log_sub_betaSmall'     depends on axioms: [propext, choice, Quot.sound]
 ```
 
-**1308 行、66 个声明、`0` 处 `sorry`**、0 编译错误（更新于本仓库同一期，含第二至七层）。
+**1367 行、71 个声明、`0` 处 `sorry`**、0 编译错误（更新于本仓库同一期，含第二至八层）。
 
 ## 状态与声明
 

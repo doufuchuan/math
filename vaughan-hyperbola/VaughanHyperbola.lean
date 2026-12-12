@@ -1250,4 +1250,59 @@ lemma elementary_mass_bound (U Q N : ℕ) (hN : 1 ≤ N) (hQ : 1 ≤ Q) (hU : 1 
     _ = ((Q : ℝ) * ((N - U + 1 : ℕ) : ℝ)) *
           (((N / U + 1 : ℕ) : ℝ) * Real.log (N : ℝ)) := by ring
 
+
+
+/-! ### Layer 7: the exact Möbius–beta convolution completion
+
+`beta V` is the divisor-truncated von Mangoldt sum `ζ * Λ_{>V}`.  Hence its
+Dirichlet convolution with `μ` collapses exactly to the truncated von Mangoldt
+function: `μ * beta V = Λ_{>V}`.  Pointwise this says
+
+  `Σ_{m | n} μ(m) · beta V (n / m) = if V < n then Λ n else 0`.
+
+This is the analytic heart of the hyperbola completion: the signed `μ(m)β(r)`
+weights, when completed over all divisors of `n = mr`, leave precisely the von
+Mangoldt function.  It is proved with **no prime-distribution input** — only the
+standard identity `μ * ζ = 1` in Mathlib.
+-/
+
+/-- The truncated von Mangoldt function `Λ_{>V}(n) = Λ n` if `V < n`, else `0`,
+    packaged as an arithmetic function. -/
+noncomputable def lamTrunc (V : ℕ) : ArithmeticFunction ℝ :=
+  ⟨fun n => if V < n then ArithmeticFunction.vonMangoldt n else 0, by simp⟩
+
+/-- `beta V` packaged as an arithmetic function (the `f 0 = 0` field holds since
+    `0.divisors = ∅`). -/
+noncomputable def betaAF (V : ℕ) : ArithmeticFunction ℝ :=
+  ⟨fun r => beta V r, by simp [beta]⟩
+
+/-- `beta V = Λ_{>V} * ζ` as arithmetic functions: the divisor-truncated von
+    Mangoldt sum is the zeta-convolution of the truncated von Mangoldt function. -/
+lemma betaAF_eq_lamTrunc_mul_zeta (V : ℕ) : betaAF V = (lamTrunc V) * (ArithmeticFunction.zeta : ArithmeticFunction ℝ) := by
+  ext r
+  rw [ArithmeticFunction.coe_mul_zeta_apply]
+  change (∑ d ∈ r.divisors.filter (fun d => V < d), ArithmeticFunction.vonMangoldt d) =
+         ∑ i ∈ r.divisors, (if V < i then ArithmeticFunction.vonMangoldt i else 0)
+  rw [Finset.sum_filter]
+
+/-- **Möbius–beta convolution completion**: `μ * beta V = Λ_{>V}`. -/
+lemma mu_mul_betaAF (V : ℕ) : ((ArithmeticFunction.moebius : ArithmeticFunction ℝ) * (betaAF V)) = lamTrunc V := by
+  rw [betaAF_eq_lamTrunc_mul_zeta V]
+  calc
+    (ArithmeticFunction.moebius : ArithmeticFunction ℝ) * (lamTrunc V * (ArithmeticFunction.zeta : ArithmeticFunction ℝ)) =
+        (ArithmeticFunction.moebius : ArithmeticFunction ℝ) * ((ArithmeticFunction.zeta : ArithmeticFunction ℝ) * lamTrunc V) := by
+          rw [mul_comm (ArithmeticFunction.zeta : ArithmeticFunction ℝ) (lamTrunc V)]
+    _ = ((ArithmeticFunction.moebius : ArithmeticFunction ℝ) * (ArithmeticFunction.zeta : ArithmeticFunction ℝ)) * lamTrunc V := by rw [mul_assoc]
+    _ = lamTrunc V := by rw [ArithmeticFunction.coe_moebius_mul_coe_zeta, one_mul]
+
+/-- Pointwise completion identity: the full `μ`–`beta` convolution over the
+    divisors of `n` is exactly the truncated von Mangoldt function. -/
+lemma completion_pointwise (V n : ℕ) :
+    (∑ m ∈ n.divisors, (ArithmeticFunction.moebius m : ℝ) * beta V (n / m)) =
+      (if V < n then ArithmeticFunction.vonMangoldt n else 0) := by
+  have h := congrArg (fun f : ArithmeticFunction ℝ => f n) (mu_mul_betaAF V)
+  rw [ArithmeticFunction.mul_apply] at h
+  rw [Nat.sum_divisorsAntidiagonal (fun i j => ((ArithmeticFunction.moebius : ArithmeticFunction ℝ) i) * betaAF V j)] at h
+  simpa [lamTrunc, betaAF] using h
+
 end VaughanHyperbola

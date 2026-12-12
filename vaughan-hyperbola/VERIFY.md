@@ -33,6 +33,9 @@ lake env lean -DautoImplicit=false -DrelaxedAutoImplicit=false --tstack=131072 V
 #print axioms VaughanHyperbola.sum_filter_dvd_param
 #print axioms VaughanHyperbola.elementary_mass_bound
 #print axioms VaughanHyperbola.balCell_bounds
+#print axioms VaughanHyperbola.betaAF_eq_lamTrunc_mul_zeta
+#print axioms VaughanHyperbola.mu_mul_betaAF
+#print axioms VaughanHyperbola.completion_pointwise
 ```
 
 预期输出（2026-12-12 实测）：
@@ -45,14 +48,16 @@ lake env lean -DautoImplicit=false -DrelaxedAutoImplicit=false --tstack=131072 V
 'VaughanHyperbola.abel_identity'                    depends on axioms: [propext, choice, Quot.sound]
 'VaughanHyperbola.abs_K_sum_Ico_le'                 depends on axioms: [propext, choice, Quot.sound]
 'VaughanHyperbola.K_sum_full_period'                depends on axioms: [propext, choice, Quot.sound]
+'VaughanHyperbola.mu_mul_betaAF'                    depends on axioms: [propext, choice, Quot.sound]
+'VaughanHyperbola.completion_pointwise'             depends on axioms: [propext, choice, Quot.sound]
 ```
 
 ## 规模
 
 ```bash
-wc -l VaughanHyperbola.lean          # 1253
+wc -l VaughanHyperbola.lean          # 1308
 grep -c "sorry" VaughanHyperbola.lean # 0
-grep -cE "^(theorem|lemma|noncomputable def|def) " VaughanHyperbola.lean  # 61
+grep -cE "^(theorem|lemma|noncomputable def|def) " VaughanHyperbola.lean  # 66
 ```
 
 ## 用到的 Mathlib 事实（便于日后复查）
@@ -66,6 +71,9 @@ grep -cE "^(theorem|lemma|noncomputable def|def) " VaughanHyperbola.lean  # 61
 | $|\sum f|\le\sum|f|$ | `Finset.abs_sum_le_sum_abs` |
 | $\sqrt a\le\sqrt b$（$a\le b$） | `Real.sqrt_le_sqrt` |
 | $1/b\le1/a$（$a\le b$, $0<b$） | `one_div_le_one_div_of_le` |
+| $\mu*\zeta=1$ | `ArithmeticFunction.coe_moebius_mul_coe_zeta` |
+| $(f*\zeta)(x)=\sum_{i\mid x}f(i)$ | `ArithmeticFunction.coe_mul_zeta_apply` |
+| 约数反对角求和换元 | `Nat.sum_divisorsAntidiagonal` |
 | $|a b|=|a|\,|b|$ | `abs_mul` |
 | $|a\le b|\leftrightarrow a\le b\wedge -a\le b$ | `abs_le` |
 | 乘右侧非负因子保序 | `mul_le_mul_of_nonneg_right` |

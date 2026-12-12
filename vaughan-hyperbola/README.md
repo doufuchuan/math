@@ -152,6 +152,25 @@ $O(Q\sum_h B_h)$ 预算」的形状已经对齐，剩下的是 $m$-方向 $\mu(m
 
 **与研究目标的关系（重要，诚实声明）**：研究台题要求的质量预算是 $C\,N/(\log N)^A$。本层的初等界是 $O(Q\,N\log N)$，两者相差约 $\log^{A+1}$ 因子（及 $Q$ 的处理）。这个缺口**正是** Vaughan 双曲和恒等式要在 m-方向提供的相消——它需要真正的素数分布/双曲和输入，本仓库**不主张**已完成这一步。`hyperbola_task_of_uniform_budget` 仍是"若获得该预算则原不等式成立"的条件式归约，条件本身尚未证明。
 
+## 第七层（新增）：Möbius–beta 卷积完全恒等式
+
+这一层给出双曲和「补全」的解析核心，且**完全不需要素数分布输入**——只用到
+Mathlib 中标准的 $\mu * \zeta = 1$。
+
+| 引理 | 内容 |
+|---|---|
+| `lamTrunc` / `betaAF` | 把 $\Lambda_{>V}(n)=\mathbf 1_{V<n}\Lambda(n)$ 与 `beta V` 包装成算术函数 |
+| **`betaAF_eq_lamTrunc_mul_zeta`** | $\beta_V=\Lambda_{>V}*\zeta$（截断 von Mangoldt 和 = 截断 von Mangoldt 的约数和卷积） |
+| **`mu_mul_betaAF`** | **卷积完全恒等式**：$\mu * \beta_V=\Lambda_{>V}$，由 $\mu*\zeta=1$ 与结合/交换律直接推出 |
+| **`completion_pointwise`** | **逐点补全**：$\sum_{m\mid n}\mu(m)\,\beta_V(n/m)=\mathbf 1_{V<n}\Lambda(n)$ |
+
+**意义**：带符号权 $\mu(m)\beta_U(r)$ 在 $n=mr$ 的**全部**因子上补全后，恰好塌缩成 von
+Mangoldt 函数。这正是双曲和方法的解析心脏：把平衡 cell 上的和写成「全卷积减去两个
+「容易」区（$m$ 小 / $r$ 小）」时，主项就是 $\Lambda(n)$。本层把这一步在无素数输入的
+前提下完全形式化，公理仅 $[propext, choice, Quot.sound]$。剩下的 $\Lambda$-和仍需
+Siegel–Walfisz / Bombieri–Vinogradov 型素数分布输入——这是研究台题的真正难点，
+本仓库**不主张**已完成。
+
 ## 与 `perron-truncation/` 的关系
 
 [`../perron-truncation/`](../perron-truncation/) 交付的是**与素数无关的核层**
@@ -167,9 +186,10 @@ $O(Q\sum_h B_h)$ 预算」的形状已经对齐，剩下的是 $m$-方向 $\mu(m
 ```
 'VaughanHyperbola.hyperbola_task_of_uniform_budget' depends on axioms: [propext, choice, Quot.sound]
 'VaughanHyperbola.hyperbolaSum_abs_le'            depends on axioms: [propext, choice, Quot.sound]
+'VaughanHyperbola.completion_pointwise'          depends on axioms: [propext, choice, Quot.sound]
 ```
 
-**1253 行、61 个声明、`0` 处 `sorry`**、0 编译错误（更新于本仓库同一期，含第二至六层）。
+**1308 行、66 个声明、`0` 处 `sorry`**、0 编译错误（更新于本仓库同一期，含第二至七层）。
 
 ## 状态与声明
 

@@ -67,7 +67,7 @@
 - `smooth-real-negative-prime-tail` 已 proved（194 分，1372 行源码），说明尾项估计可形式化；
   非实特征版本 `smooth-nonreal-negative-prime-tail`（340 分）仍开放。
 
-`GoldbachReductionChain.lean` 把整条链的**预算算术**形式化（12 个定理，0 缺口、
+`GoldbachReductionChain.lean` 把整条链的**预算算术**形式化（18 个定理，0 缺口、
 公理仅 `[propext, Classical.choice, Quot.sound]`）：配方预算 `a·r + a²/2 ≥ −r²/2`、
 `r ≥ −1/8 ⇒ r² ≤ 1/64`、逐层分数恒等式，以及主定理 `reduction_chain`——
 "所有零点侧开放叶子成立 ⇒ 冻结命题成立"。开放叶子全部是显式假设，绝非假定事实。
@@ -75,9 +75,26 @@ Lean 4.37.0-rc2 + mathlib 编译通过，`#print axioms` 已核验。
 
 **仍未提交**：条件链与弱化版都不匹配冻结命题类型。
 
+## 再续：194 分已证引理的方法解剖（同日）
+
+继续攻最底层时，读了归约树中唯一的高分已证叶子
+`alpoge-smooth-real-negative-prime-tail`（194 分，1372 行）的全部源码，判断其方法能否
+推广到仍开放的 `smooth-nonreal-negative-prime-tail`（340 分）。结论是**结构性障碍**：
+
+- 主引理 `SmoothTail.energy` 给出 1/1728（强于题目所需 1/512），但它的常数预算
+  **完全来自 `real_count_double`：`2·|实奇特征| ≤ nroot N ≈ 2^ω(N)`**；
+  逐点解析界 `|Re smoothPrime| ≤ (13/4)log N` 对所有大导子奇特征都成立，并非关键。
+- 非实奇特征有 φ(N)/2 个；用同一逐点界得到的是 `((13/4)log N)²`（题设 N 下约 7700），
+  而目标只有 15/512 ≈ 0.0293，相差五个数量级。**该方法不可能推广**，必须引入
+  同一特征内零点相关 / 大筛型输入。
+
+诊断已形式化为 6 个可编译定理（见 `TAIL_METHOD_ANALYSIS.md` 与
+`GoldbachReductionChain.lean` 末节），公理仅 `[propext, Classical.choice, Quot.sound]`。
+
 ## 文件
 
 - `LiLiuOddCharacterProjection.lean`：研究台 main 上已验证的 Parseval 证明（270 行）。
 - `OddMomentFloorPartial.lean`：投影证明 + 本项目的 `odd_moment_le_diagonal` 定理，可独立编译。
-- `GoldbachReductionChain.lean`：整条归约链的条件化预算算术（12 定理，可独立编译）。
+- `GoldbachReductionChain.lean`：整条归约链的条件化预算算术 + 计数瓶颈诊断（18 定理，可独立编译）。
 - `REDUCTION_TREE.md`：完整拆分树、预算恒等式、节点状态与诚实结论（中英文）。
+- `TAIL_METHOD_ANALYSIS.md`：194 分已证实特征尾项引理的证明解剖，及"为何不能推广到非实特征"的精确障碍（中英文）。

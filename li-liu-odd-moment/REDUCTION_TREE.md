@@ -57,7 +57,7 @@ Supporting proved lemmas outside the tree (1–13 pts): `mellin-decay-seminorm`,
 ## 3. Budget arithmetic / 预算算术
 
 Every synthesis is exact rational arithmetic (formalised and compiled in
-`GoldbachReductionChain.lean`, 0 sorry / 0 axiom):
+`GoldbachReductionChain.lean`, 18 theorems, no gaps, whitelisted axioms only):
 
 | Step / 步骤 | Identity / 恒等式 |
 |---|---|

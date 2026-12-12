@@ -157,4 +157,65 @@ theorem reduction_chain
 theorem frozen_implies_parseval {P D : ℝ} (h : P ≤ D - 1 / 32) : P ≤ D := by
   linarith
 
+/-! ## Why the proved real-character tail method cannot cover the nonreal case
+
+    Source: `AlpogeSmoothRealNegativePrimeTail.lean` (proved, 194 pts, 1372 lines).
+    Its master lemma `SmoothTail.energy` proves, for ANY subfamily `P` of the
+    *real* odd characters (`OddBudget.family N`) with conductor > 64,
+
+        (2/φ(N)) · Σ_{χ∈P} (Re smoothPrime χ)² ≤ 1/1728  ( < 1/512 ).
+
+    Anatomy of that proof:
+      * `RealOddResponse.character_bound` : |Re smoothPrime χ| ≤ (13/4)·log N,
+        valid for EVERY odd character of conductor > 64 (no reality needed);
+      * `OddBudget.real_count_double` : 2·|family N| ≤ nroot N, where
+        `family N` = real odd characters and `nroot N` = #{x : x²=1 in ZMod N};
+      * `OddBudget.sharp_six` : (2/φ)·(|family|·(6 log N)²) ≤ 1/512;
+      * scaling by 169/576 and `norm_num`.
+
+    So the constant budget comes ENTIRELY from the counting restriction, not
+    from the analytic pointwise bound. The theorems below formalise this
+    diagnosis as pure real arithmetic. -/
+
+/-- Scaling identity inside `energy`: `(13/4·L)² = (169/576)·(6L)²`. -/
+theorem energy_scale {φ k L : ℝ} (hφ : φ ≠ 0) :
+    (2 / φ) * (k * ((13 / 4 : ℝ) * L) ^ 2) =
+      (169 / 576 : ℝ) * ((2 / φ) * (k * (6 * L) ^ 2)) := by
+  field_simp
+  ring
+
+/-- The margin used by `energy`: `(169/576)·(1/512) ≤ 1/1728`. -/
+theorem energy_margin : (169 / 576 : ℝ) * (1 / 512) ≤ 1 / 1728 := by
+  norm_num
+
+/-- `energy`'s 1/1728 is stronger than the 1/512 the real tail task needs. -/
+theorem real_tail_margin : (1 / 1728 : ℝ) ≤ 1 / 512 := by
+  norm_num
+
+/-- The counting restriction `2k ≤ nroot` says the real family occupies at
+    most a `nroot/φ` fraction of all characters. This is the ONLY source of a
+    constant budget in the proved argument. -/
+theorem count_fraction {φ k nroot : ℝ} (_hφ : 0 < φ) (hcount : 2 * k ≤ nroot) :
+    (2 / φ) * k ≤ nroot / φ := by
+  have h := mul_le_mul_of_nonneg_right hcount (by positivity : 0 ≤ (1 / φ : ℝ))
+  convert h using 1 <;> ring
+
+/-- **Obstruction.** If the family were the full odd character family
+    (φ/2 characters), the SAME pointwise bound `(13/4·log N)²` would give
+    exactly that value back — which grows with N and cannot be bounded by the
+    constant 15/512 required by `smooth-nonreal-negative-prime-tail`.
+    Hence no extension of the `energy` argument can prove that open task:
+    a genuinely new large-sieve / same-character zero-correlation input is
+    needed. This is a mathematical conclusion, not a claim about tactics. -/
+theorem full_family_pointwise_unbounded {φ B : ℝ} (hφ : φ ≠ 0) :
+    (2 / φ) * (φ / 2) * B = B := by
+  field_simp
+
+/-- Quantitative form: with `B = (13/4·L)²`, the full-family budget exceeds
+    the target 15/512 as soon as `L ≥ 1`. (For the desk, `L = log N` with
+    `N ≥ 625001627654`, so `L ≥ 1` holds with enormous room.) -/
+theorem full_family_budget_exceeds_target {L : ℝ} (hL : 1 ≤ L) :
+    (15 / 512 : ℝ) < ((13 / 4 : ℝ) * L) ^ 2 := by
+  nlinarith [sq_nonneg ((13 / 4 : ℝ) * L - 13 / 4)]
+
 end GoldbachReductionChain

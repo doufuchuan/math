@@ -122,6 +122,21 @@ $\sum_{d>U}\Lambda(d)\sum_j K_q(a)(mdj)$，后者由 Abel 沿数列给出
 $Oigl(\sum_d \Lambda(d)(L_d/p_d + p_d)igr)$——结构上与 brief 中「离对角总额化为
 $O(Q\sum_h B_h)$ 预算」的形状已经对齐，剩下的是 $m$-方向 $\mu(m)$ 的相消与求和次序的最终交换。
 
+## 第五层（新增）：β 加权核窗口界的完整拼接
+
+把前四层全部接通，得到 brief 所需的 `O(Q·Σ_h B_h)` 形状预算（尚差 m-方向 μ 相消）：
+
+| 引理 | 内容 |
+|---|---|
+| `le_mul_ceil_div` | ceil 上界：$a \le d\lceil a/d\rceil$（用 `Nat.div_le_iff_le_mul_add_pred`） |
+| **`sum_filter_dvd_param`** | **窗口内 d 的倍数参数化**：$\sum_{r\in[s,t),\,d\mid r}f(r)=\sum_{j\in[\lceil s/d\rceil,\lceil t/d\rceil)}f(dj)$（Finset image 双射） |
+| **`beta_inner_kernel_bound`** | **内层核界**：$\bigl|\sum_{r\in[s,t),\,d\mid r}K_q(a)(mr)\bigr|\le\lceil t/d\rceil-\lceil s/d\rceil$ 段落上的 `L/p+p` 窗口界，其中 $p=q/\gcd(md,q)$ |
+| **`beta_kernel_window_bound`** | **总界**：$\bigl|\sum_{r\in[s,t)}\beta_U(r)K_q(a)(mr)\bigr|\le\sum_{U<d<t}\Lambda(d)\bigl(\frac{\lceil t/d\rceil-\lceil s/d\rceil}{p_d}+p_d\bigr)$ |
+
+关键拼接链：$\beta$ 除子展开（第四层）→ 窗口 d-倍数参数化 → 等差数列核窗口界（第四层）。
+
+**为什么这个形状对**：对每个大除子 $d>U$，$\beta_U$ 把权重 $\Lambda(d)$ 分散到该除子类；每个类内核沿 $mdj$ 以周期 $p_d=q/\gcd(md,q)$ 震荡，整周期漂移仅 ±1（第四层发现），于是窗口和 $\le L_d/p_d+p_d$。求和后正是 brief 的「离对角总额 $\to O(Q\sum_h B_h)$」的形状。剩下 m-方向 $\mu(m)$ 的相消与求和次序交换是最后一道关。
+
 ## 与 `perron-truncation/` 的关系
 
 [`../perron-truncation/`](../perron-truncation/) 交付的是**与素数无关的核层**
@@ -139,7 +154,7 @@ $O(Q\sum_h B_h)$ 预算」的形状已经对齐，剩下的是 $m$-方向 $\mu(m
 'VaughanHyperbola.hyperbolaSum_abs_le'            depends on axioms: [propext, choice, Quot.sound]
 ```
 
-**955 行、47 个声明、`0` 处 `sorry`**、0 编译错误（更新于本仓库同一期，含第二、三、四层）。
+**1077 行、51 个声明、`0` 处 `sorry`**、0 编译错误（更新于本仓库同一期，含第二至五层）。
 
 ## 状态与声明
 

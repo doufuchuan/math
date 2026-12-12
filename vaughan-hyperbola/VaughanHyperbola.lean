@@ -952,4 +952,126 @@ lemma beta_weighted_divisor_swap (U : ℕ) (f : ℕ → ℝ) (s t : ℕ) (hs : 1
     rw [Finset.mul_sum, Finset.sum_filter]
   rw [Finset.sum_congr rfl hperd]
 
+/-! ### Putting the layers together: beta-weighted window bounds
+
+The divisor expansion of `beta` meets the Abel engine: inside each divisor
+class `d ∣ r` the kernel runs along the progression `m*d*j`, whose window sums
+are bounded by `(L/p + p)` with `p = q/gcd(m*d, q)`. -/
+
+/-- For `d ≥ 1`, `a ≤ d * ((a + d - 1) / d)` (ceil upper bound). -/
+lemma le_mul_ceil_div (d a : ℕ) (hd : 1 ≤ d) :
+    a ≤ d * ((a + d - 1) / d) := by
+  have hle := (Nat.div_le_iff_le_mul_add_pred (by omega : 0 < d)).mp
+    (le_refl ((a + d - 1) / d))
+  omega
+
+/-- Parametrisation: the multiples of `d` in the window `[s, t)` are exactly
+`d * j` with `j` in the ceil-division window `[⌈s/d⌉, ⌈t/d⌉)`. -/
+lemma sum_filter_dvd_param (d : ℕ) (hd : 1 ≤ d) (f : ℕ → ℝ) (s t : ℕ)
+    (hst : s ≤ t) :
+    ∑ r ∈ (Finset.Ico s t).filter (fun r => d ∣ r), f r
+      = ∑ j ∈ Finset.Ico ((s + d - 1) / d) ((t + d - 1) / d), f (d * j) := by
+  have hinj : ∀ a b : ℕ, d * a = d * b → a = b :=
+    fun a b h => (Nat.mul_right_inj (by omega)).mp h
+  have hW : (Finset.Ico s t).filter (fun r => d ∣ r)
+      = (Finset.Ico ((s + d - 1) / d) ((t + d - 1) / d)).image (fun j => d * j) := by
+    refine Finset.ext fun r => ?_
+    constructor
+    · intro h
+      obtain ⟨hr, hdv⟩ := Finset.mem_filter.mp h
+      have hrd : d * (r / d) = r := Nat.mul_div_cancel' hdv
+      refine Finset.mem_image.mpr ⟨r / d, ?_, hrd⟩
+      have hrs : s ≤ r := (Finset.mem_Ico.mp hr).1
+      have hrt : r < t := (Finset.mem_Ico.mp hr).2
+      refine Finset.mem_Ico.mpr ⟨?_, ?_⟩
+      · rw [Nat.div_le_iff_le_mul_add_pred (by omega : 0 < d)]
+        omega
+      · rw [Nat.lt_div_iff_mul_lt (by omega : 0 < d)]
+        have hdm : (r / d) * d ≤ r := Nat.div_mul_le_self r d
+        omega
+    · intro h
+      obtain ⟨j, hj, hje⟩ := Finset.mem_image.mp h
+      have hsl : (s + d - 1) / d ≤ j := (Finset.mem_Ico.mp hj).1
+      have htl : j < (t + d - 1) / d := (Finset.mem_Ico.mp hj).2
+      have hlo : s ≤ d * j := by
+        have hsle : s ≤ d * ((s + d - 1) / d) := le_mul_ceil_div d s hd
+        exact le_trans hsle (Nat.mul_le_mul_left d hsl)
+      have hhi : d * j < t := by
+        have hjle : j + 1 ≤ (t + d - 1) / d := by omega
+        have h1 : d * j + d ≤ d * ((t + d - 1) / d) := by
+          calc d * j + d = d * (j + 1) := by rw [Nat.mul_succ]
+            _ ≤ d * ((t + d - 1) / d) := Nat.mul_le_mul_left d hjle
+        have h2 : (t + d - 1) / d * d ≤ t + d - 1 := Nat.div_mul_le_self (t + d - 1) d
+        have h3 : d * ((t + d - 1) / d) = (t + d - 1) / d * d := Nat.mul_comm _ _
+        rw [h3] at h1
+        omega
+      rw [← hje]
+      exact Finset.mem_filter.mpr ⟨Finset.mem_Ico.mpr ⟨hlo, hhi⟩, Nat.dvd_mul_right d j⟩
+  rw [hW, Finset.sum_image (f := f) (g := fun j => d * j)
+    (fun a _ b _ hab => hinj a b hab)]
+
+
+/-- The kernel sum over the multiples of `d` inside a window, bounded by the
+progression window estimate. -/
+lemma beta_inner_kernel_bound (q a m d s t : ℕ) (hq : 1 ≤ q) (hd : 1 ≤ d)
+    (hst : s ≤ t) :
+    |∑ j ∈ (Finset.Ico s t).filter (fun r => d ∣ r), K q a (m * j)|
+      ≤ ((((t + d - 1) / d - (s + d - 1) / d) /
+            (q / (m * d).gcd q) + q / (m * d).gcd q : ℕ) : ℝ) := by
+  let sl := (s + d - 1) / d
+  let tl := (t + d - 1) / d
+  let L := tl - sl
+  have hsl : sl ≤ tl := by dsimp [sl, tl]; exact Nat.div_le_div_right (by omega)
+  have hlen : sl + L = tl := by dsimp [L]; exact Nat.add_sub_of_le hsl
+  rw [sum_filter_dvd_param d hd (fun j => K q a (m * j)) s t hst]
+  change |∑ j ∈ Finset.Ico sl tl, K q a (m * (d * j))| ≤ _
+  have hconv :
+      (∑ j ∈ Finset.Ico sl (sl + L), K q a (m * (d * j)))
+      = ∑ j ∈ Finset.Ico sl (sl + L), K q a (m * d * j) := by
+    apply Finset.sum_congr rfl
+    intro j hj
+    simp only [Nat.mul_assoc]
+  calc
+    |∑ j ∈ Finset.Ico sl tl, K q a (m * (d * j))|
+        = |∑ j ∈ Finset.Ico sl (sl + L), K q a (m * (d * j))| := by rw [hlen]
+    _ = |∑ j ∈ Finset.Ico sl (sl + L), K q a (m * d * j)| := by rw [hconv]
+    _ ≤ (((L / (q / (m * d).gcd q) + q / (m * d).gcd q : ℕ) : ℝ)) :=
+      abs_K_progression_sum_Ico_le q a m d sl L hq
+    _ = ((((t + d - 1) / d - (s + d - 1) / d) /
+            (q / (m * d).gcd q) + q / (m * d).gcd q : ℕ) : ℝ) := by rfl
+
+
+set_option maxHeartbeats 1500000 in
+/-- Assembling the layers: the beta-weighted kernel window sum is bounded by an
+explicit divisor-mass budget. This is the `O(Q · Σ_h B_h)`-shaped estimate the
+brief needs, before the final Möbius cancellation in the `m` direction. -/
+lemma beta_kernel_window_bound (q a m U s t : ℕ) (hq : 1 ≤ q) (hs : 1 ≤ s)
+    (hU : 1 ≤ U) (hst : s ≤ t) :
+    |∑ r ∈ Finset.Ico s t, beta U r * K q a (m * r)|
+      ≤ ∑ d ∈ Finset.Ico (U + 1) t, ArithmeticFunction.vonMangoldt d *
+          ((((t + d - 1) / d - (s + d - 1) / d) /
+              (q / (m * d).gcd q) + q / (m * d).gcd q : ℕ) : ℝ) := by
+  rw [beta_weighted_divisor_swap U (fun r => K q a (m * r)) s t hs]
+  calc
+    |∑ d ∈ Finset.Ico (U + 1) t, ArithmeticFunction.vonMangoldt d
+          * ∑ j ∈ (Finset.Ico s t).filter (fun r => d ∣ r), K q a (m * j)|
+        ≤ ∑ d ∈ Finset.Ico (U + 1) t,
+            |ArithmeticFunction.vonMangoldt d
+              * ∑ j ∈ (Finset.Ico s t).filter (fun r => d ∣ r), K q a (m * j)| :=
+          Finset.abs_sum_le_sum_abs _ _
+    _ = ∑ d ∈ Finset.Ico (U + 1) t, ArithmeticFunction.vonMangoldt d
+          * |∑ j ∈ (Finset.Ico s t).filter (fun r => d ∣ r), K q a (m * j)| := by
+      refine Finset.sum_congr rfl fun d hd => ?_
+      rw [abs_mul, abs_of_nonneg ArithmeticFunction.vonMangoldt_nonneg]
+    _ ≤ ∑ d ∈ Finset.Ico (U + 1) t, ArithmeticFunction.vonMangoldt d *
+          ((((t + d - 1) / d - (s + d - 1) / d) /
+              (q / (m * d).gcd q) + q / (m * d).gcd q : ℕ) : ℝ) := by
+      refine Finset.sum_le_sum fun d hd => ?_
+      have hd1 : 1 ≤ d := by
+        have : U + 1 ≤ d := (Finset.mem_Ico.mp hd).1
+        omega
+      exact mul_le_mul_of_nonneg_left
+        (beta_inner_kernel_bound q a m d s t hq hd1 hst)
+        ArithmeticFunction.vonMangoldt_nonneg
+
 end VaughanHyperbola

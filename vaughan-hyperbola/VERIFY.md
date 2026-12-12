@@ -28,6 +28,9 @@ lake env lean -DautoImplicit=false -DrelaxedAutoImplicit=false --tstack=131072 V
 #print axioms VaughanHyperbola.abel_identity
 #print axioms VaughanHyperbola.abel_kernel_progression_bound
 #print axioms VaughanHyperbola.beta_weighted_divisor_swap
+#print axioms VaughanHyperbola.beta_kernel_window_bound
+#print axioms VaughanHyperbola.beta_inner_kernel_bound
+#print axioms VaughanHyperbola.sum_filter_dvd_param
 ```
 
 预期输出（2026-12-12 实测）：
@@ -45,9 +48,9 @@ lake env lean -DautoImplicit=false -DrelaxedAutoImplicit=false --tstack=131072 V
 ## 规模
 
 ```bash
-wc -l VaughanHyperbola.lean          # 955
+wc -l VaughanHyperbola.lean          # 1077
 grep -c "sorry" VaughanHyperbola.lean # 0
-grep -cE "^(theorem|lemma|noncomputable def|def) " VaughanHyperbola.lean  # 47
+grep -cE "^(theorem|lemma|noncomputable def|def) " VaughanHyperbola.lean  # 51
 ```
 
 ## 用到的 Mathlib 事实（便于日后复查）

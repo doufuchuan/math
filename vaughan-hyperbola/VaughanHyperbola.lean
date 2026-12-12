@@ -1364,4 +1364,61 @@ lemma betaSmall_le_log (V r : ℕ) : betaSmall V r ≤ Real.log (r : ℝ) := by
   rw [hsum] at hle
   exact hle
 
+
+
+/-! ### Layer 9: complementary completion and hyperbola boundary cancellation -/
+
+/-- betaSmall packaged as an arithmetic function. -/
+noncomputable def betaSmallAF (V : ℕ) : ArithmeticFunction ℝ :=
+  ⟨fun r => betaSmall V r, by simp [betaSmall]⟩
+
+/-- The complementary truncation Λ_{≤V}(n) = Λ n if n ≤ V else 0. -/
+noncomputable def lamTruncLe (V : ℕ) : ArithmeticFunction ℝ :=
+  ⟨fun n => if n ≤ V then ArithmeticFunction.vonMangoldt n else 0, by simp⟩
+
+lemma betaSmallAF_eq_log_sub_betaAF (V : ℕ) :
+    betaSmallAF V = ArithmeticFunction.log - betaAF V := by
+  ext n
+  change betaSmall V n = Real.log (n : ℝ) - beta V n
+  have h := beta_add_betaSmall V n
+  linarith
+
+lemma mu_mul_betaSmallAF (V : ℕ) :
+    (ArithmeticFunction.moebius : ArithmeticFunction ℝ) * betaSmallAF V = lamTruncLe V := by
+  rw [betaSmallAF_eq_log_sub_betaAF V]
+  rw [mul_sub]
+  rw [ArithmeticFunction.moebius_mul_log_eq_vonMangoldt]
+  rw [mu_mul_betaAF V]
+  ext n
+  change ArithmeticFunction.vonMangoldt n -
+      (if V < n then ArithmeticFunction.vonMangoldt n else 0) =
+      (if n ≤ V then ArithmeticFunction.vonMangoldt n else 0)
+  by_cases h : n ≤ V
+  · simp [h, not_lt.mpr h]
+  · have hv : V < n := Nat.lt_of_not_ge h
+    simp [h, hv]
+
+lemma completion_pointwise_small (V n : ℕ) :
+    (∑ d ∈ n.divisors, (ArithmeticFunction.moebius d : ℝ) * betaSmall V (n / d)) =
+      (if n ≤ V then ArithmeticFunction.vonMangoldt n else 0) := by
+  have h := congrArg (fun f : ArithmeticFunction ℝ => f n) (mu_mul_betaSmallAF V)
+  rw [ArithmeticFunction.mul_apply] at h
+  rw [Nat.sum_divisorsAntidiagonal (fun i j =>
+      ((ArithmeticFunction.moebius : ArithmeticFunction ℝ) i) * betaSmallAF V j)] at h
+  simpa [lamTruncLe, betaSmallAF] using h
+
+lemma mu_betaSmall_hyperbola_vanish (U V m r : ℕ)
+    (hVU : V ≤ U * U) (hm : U < m) (hr : U < r) :
+    (∑ d ∈ (m * r).divisors,
+        (ArithmeticFunction.moebius d : ℝ) * betaSmall V ((m * r) / d)) = 0 := by
+  rw [completion_pointwise_small V (m * r)]
+  have hrpos : 0 < r := lt_of_le_of_lt (Nat.zero_le U) hr
+  have hmul : U * U < m * r := by
+    calc
+      U * U ≤ U * r := Nat.mul_le_mul_left U (Nat.le_of_lt hr)
+      _ < m * r := Nat.mul_lt_mul_of_pos_right hm hrpos
+  have hgt : V < m * r := lt_of_le_of_lt hVU hmul
+  simp [hgt]
+
 end VaughanHyperbola
+

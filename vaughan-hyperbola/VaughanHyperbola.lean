@@ -540,4 +540,416 @@ lemma abel_kernel_sqrt_bound (q a : ℕ) (hq : 1 ≤ q) (s t : ℕ) (hst : s ≤
       = (q : ℝ) / Real.sqrt ((s + 1 : ℕ) : ℝ)) from by ring] at hkey
   exact hkey
 
+/-! ### The kernel along arithmetic progressions
+
+For the divisor expansion of `beta` we need the kernel evaluated on `m*d*j`.
+Writing `g = gcd(m*d, q)` and `p = q/g`, the function `j ↦ K_q(a)(m*d*j)` is
+`p`-periodic and its sum over any full period equals `𝟙[g ∣ a] − 𝟙[g = 1]`, hence
+has absolute value ≤ 1.  Abel summation then bounds weighted progression sums
+by `length/p + p` times the variation of the weight. -/
+
+/-- Iterating the period: `K` is invariant under adding any multiple of `q`. -/
+lemma K_periodic_mul (q a n k : ℕ) (hqk : q ∣ k) : K q a (n + k) = K q a n := by
+  obtain ⟨c, hc⟩ := hqk
+  have h : ∀ c : ℕ, K q a (n + q * c) = K q a n := by
+    intro c
+    induction c with
+    | zero => rw [Nat.mul_zero, Nat.add_zero]
+    | succ c ih =>
+      rw [Nat.mul_succ, ← Nat.add_assoc, K_periodic]
+      exact ih
+  rw [hc]
+  exact h c
+
+/-- The progression `j ↦ m*d*j` steps by `q/gcd(m*d,q)` in kernel-periods:
+`K_q(a)(m*d*(j+p)) = K_q(a)(m*d*j)` where `p = q/gcd(m*d,q)`. -/
+lemma K_progression_periodic (q a m d j : ℕ) (hq : 1 ≤ q) :
+    K q a (m * d * (j + q / (m * d).gcd q)) = K q a (m * d * j) := by
+  have hgd : (m * d).gcd q ∣ m * d := Nat.gcd_dvd_left _ _
+  have hmd : (m * d).gcd q * (m * d / (m * d).gcd q) = m * d := Nat.mul_div_cancel' hgd
+  have hqg : (m * d).gcd q * (q / (m * d).gcd q) = q :=
+    Nat.mul_div_cancel' (Nat.gcd_dvd_right _ _)
+  have h1 : m * d * (q / (m * d).gcd q) = (m * d / (m * d).gcd q) * q := by
+    calc m * d * (q / (m * d).gcd q)
+        = ((m * d).gcd q * (m * d / (m * d).gcd q)) * (q / (m * d).gcd q) := by
+          rw [hmd]
+      _ = (m * d / (m * d).gcd q) * ((m * d).gcd q * (q / (m * d).gcd q)) := by
+          ring
+      _ = (m * d / (m * d).gcd q) * q := by
+          rw [hqg]
+  have hstep : m * d * (j + q / (m * d).gcd q)
+      = m * d * j + (m * d / (m * d).gcd q) * q := by
+    rw [Nat.mul_add, h1]
+  rw [hstep]
+  exact K_periodic_mul q a (m * d * j) _ (Nat.dvd_mul_left _ _)
+
+/-- Sum of the kernel over one full progression period `[0, q/g)` equals
+`𝟙[g ∣ a] − 𝟙[g = 1]`, where `g = gcd(m*d, q)`. -/
+lemma K_progression_period_sum (q a m d : ℕ) (hq : 1 ≤ q) :
+    ∑ j ∈ Finset.range (q / (m * d).gcd q), K q a (m * d * j)
+      = (if (m * d).gcd q ∣ a then (1 : ℝ) else 0)
+        - (if (m * d).gcd q = 1 then 1 else 0) := by
+  have hg0 : 0 < (m * d).gcd q := by
+    rcases Nat.eq_zero_or_pos ((m * d).gcd q) with h0 | h0
+    · rw [Nat.gcd_eq_zero_iff] at h0
+      omega
+    · exact h0
+  have hsplit : (∑ j ∈ Finset.range (q / (m * d).gcd q),
+        (if (m * d * j).Coprime q then (1 : ℝ) / (q.totient : ℝ) else 0))
+      = (∑ j ∈ Finset.range (q / (m * d).gcd q),
+        (if (m * d * j).Coprime q then (1 : ℝ) else 0)) / (q.totient : ℝ) := by
+    rw [Finset.sum_div]
+    exact Finset.sum_congr rfl fun j _ => by
+      by_cases hc : (m * d * j).Coprime q
+      · rw [if_pos hc, if_pos hc]
+      · rw [if_neg hc, if_neg hc, zero_div]
+  have hA : (∑ j ∈ Finset.range (q / (m * d).gcd q),
+      (if m * d * j % q = a % q then (1 : ℝ) else 0))
+      = if (m * d).gcd q ∣ a then 1 else 0 := by
+    by_cases hga : (m * d).gcd q ∣ a
+    · rw [if_pos hga]
+      have hgq : (m * d).gcd q ∣ q := Nat.gcd_dvd_right _ _
+      have hq1 : (m * d).gcd q * (q / (m * d).gcd q) = q := Nat.mul_div_cancel' hgq
+      have hq1pos : 0 < q / (m * d).gcd q :=
+        Nat.div_pos (Nat.le_of_dvd hq hgq) hg0
+      have hae : (m * d).gcd q * (a / (m * d).gcd q) = a := Nat.mul_div_cancel' hga
+      have hgd : (m * d).gcd q ∣ m * d := Nat.gcd_dvd_left _ _
+      have he : (m * d).gcd q * (m * d / (m * d).gcd q) = m * d :=
+        Nat.mul_div_cancel' hgd
+      have hcpe : (m * d / (m * d).gcd q).Coprime (q / (m * d).gcd q) := by
+        have hdvd : ((m * d) / (m * d).gcd q).gcd (q / (m * d).gcd q)
+            * (m * d).gcd q ∣ m * d := by
+          have t1 : ((m * d) / (m * d).gcd q).gcd (q / (m * d).gcd q)
+              ∣ m * d / (m * d).gcd q := Nat.gcd_dvd_left _ _
+          have t2 := Nat.mul_dvd_mul_right t1 ((m * d).gcd q)
+          have t3 : ((m * d) / (m * d).gcd q) * (m * d).gcd q = m * d := by
+            rw [Nat.mul_comm ((m * d) / (m * d).gcd q) ((m * d).gcd q), he]
+          rw [t3] at t2
+          exact t2
+        have hdvd2 : ((m * d) / (m * d).gcd q).gcd (q / (m * d).gcd q)
+            * (m * d).gcd q ∣ q := by
+          have t1 : ((m * d) / (m * d).gcd q).gcd (q / (m * d).gcd q)
+              ∣ q / (m * d).gcd q := Nat.gcd_dvd_right _ _
+          have t2 := Nat.mul_dvd_mul_right t1 ((m * d).gcd q)
+          have t3 : (q / (m * d).gcd q) * (m * d).gcd q = q := by
+            rw [Nat.mul_comm (q / (m * d).gcd q) ((m * d).gcd q), hq1]
+          rw [t3] at t2
+          exact t2
+        have hcomb : ((m * d) / (m * d).gcd q).gcd (q / (m * d).gcd q)
+            * (m * d).gcd q ∣ (m * d).gcd q :=
+          Nat.dvd_gcd hdvd hdvd2
+        have hantisymm : ((m * d) / (m * d).gcd q).gcd (q / (m * d).gcd q)
+            * (m * d).gcd q = (m * d).gcd q :=
+          Nat.dvd_antisymm hcomb (Nat.dvd_mul_left _ _)
+        have hgone : ((m * d) / (m * d).gcd q).gcd (q / (m * d).gcd q) = 1 := by
+          refine Nat.mul_left_cancel hg0 ?_
+          rw [Nat.mul_comm ((m * d).gcd q)
+            (((m * d) / (m * d).gcd q).gcd (q / (m * d).gcd q)),
+            hantisymm, Nat.mul_comm ((m * d).gcd q) 1, Nat.one_mul]
+        exact hgone
+      have hmulmod' : ∀ (Q x : ℕ), (m * d).gcd q ∣ Q →
+          (m * d).gcd q * x % Q = (m * d).gcd q * (x % (Q / (m * d).gcd q)) := by
+        intro Q x hQ
+        conv_lhs => rw [← Nat.mul_div_cancel' hQ]
+        rw [Nat.mul_mod_mul_left]
+      have hmodj : ∀ j : ℕ, m * d * j % q
+          = (m * d).gcd q * ((m * d / (m * d).gcd q * j) % (q / (m * d).gcd q)) := by
+        intro j
+        have he2 : (m * d).gcd q * (m * d / (m * d).gcd q * j) = m * d * j := by
+          rw [← Nat.mul_assoc, he]
+        conv_lhs => rw [← he2]
+        rw [hmulmod' q (m * d / (m * d).gcd q * j) hgq]
+      have hmoda : a % q
+          = (m * d).gcd q * ((a / (m * d).gcd q) % (q / (m * d).gcd q)) := by
+        conv_lhs => rw [← hae]
+        rw [hmulmod' q (a / (m * d).gcd q) hgq]
+      have hinj : ∀ j ∈ Finset.range (q / (m * d).gcd q),
+          ∀ j' ∈ Finset.range (q / (m * d).gcd q),
+          (m * d / (m * d).gcd q * j) % (q / (m * d).gcd q)
+            = (m * d / (m * d).gcd q * j') % (q / (m * d).gcd q) → j = j' := by
+        intro j hj j' hj' heq
+        have hjlt : j < q / (m * d).gcd q := Finset.mem_range.mp hj
+        have hj'lt : j' < q / (m * d).gcd q := Finset.mem_range.mp hj'
+        have hdvd : ∀ k : ℕ,
+            q / (m * d).gcd q ∣ m * d / (m * d).gcd q * k →
+            q / (m * d).gcd q ∣ k := by
+          intro k hk
+          have hk' : q / (m * d).gcd q ∣ k * (m * d / (m * d).gcd q) := by
+            rw [Nat.mul_comm k (m * d / (m * d).gcd q)]
+            exact hk
+          exact (Nat.Coprime.dvd_mul_right (Nat.Coprime.symm hcpe)).mp hk'
+        rcases le_or_gt j' j with hle | hlt
+        · have h1 : q / (m * d).gcd q ∣
+              m * d / (m * d).gcd q * j - m * d / (m * d).gcd q * j' := by
+            have hle2 : m * d / (m * d).gcd q * j' ≤ m * d / (m * d).gcd q * j :=
+              Nat.mul_le_mul_left _ hle
+            exact (Nat.modEq_iff_dvd' hle2).mp heq.symm
+          rw [← Nat.mul_sub] at h1
+          have h2 := hdvd _ h1
+          rcases Nat.eq_zero_or_pos (j - j') with h0 | h0
+          · omega
+          · exact absurd (Nat.le_of_dvd h0 h2) (by omega)
+        · have h1 : q / (m * d).gcd q ∣
+              m * d / (m * d).gcd q * j' - m * d / (m * d).gcd q * j := by
+            have hle2 : m * d / (m * d).gcd q * j ≤ m * d / (m * d).gcd q * j' :=
+              Nat.mul_le_mul_left _ hlt.le
+            exact (Nat.modEq_iff_dvd' hle2).mp heq
+          rw [← Nat.mul_sub] at h1
+          have h2 := hdvd _ h1
+          rcases Nat.eq_zero_or_pos (j' - j) with h0 | h0
+          · omega
+          · exact absurd (Nat.le_of_dvd h0 h2) (by omega)
+      have hcount : (∑ j ∈ Finset.range (q / (m * d).gcd q),
+            (if m * d / (m * d).gcd q * j % (q / (m * d).gcd q)
+                = a / (m * d).gcd q % (q / (m * d).gcd q) then (1 : ℝ) else 0)) = 1 := by
+        have himg : (Finset.range (q / (m * d).gcd q)).image
+              (fun j => m * d / (m * d).gcd q * j % (q / (m * d).gcd q))
+            = Finset.range (q / (m * d).gcd q) := by
+          refine Finset.eq_of_subset_of_card_le (fun x hx => ?_) (le_of_eq ?_)
+          · obtain ⟨j, hj, hje⟩ := Finset.mem_image.mp hx
+            rw [← hje]
+            exact Finset.mem_range.mpr (Nat.mod_lt _ hq1pos)
+          · rw [Finset.card_image_of_injOn
+              (fun a' ha' b' hb' heq => hinj a' ha' b' hb' heq),
+            Finset.card_range]
+        rw [← Finset.sum_image
+            (g := fun j => m * d / (m * d).gcd q * j % (q / (m * d).gcd q))
+            (f := fun x => if x = a / (m * d).gcd q % (q / (m * d).gcd q)
+              then (1 : ℝ) else 0)
+            (fun x hx y hy hxy => hinj x hx y hy hxy),
+          himg, Finset.sum_eq_single (a / (m * d).gcd q % (q / (m * d).gcd q))]
+        · simp
+        · intro x hx hne; rw [if_neg hne]
+        · intro hcon
+          exact absurd (Finset.mem_range.mpr (Nat.mod_lt _ hq1pos)) hcon
+      have hterm : ∀ j ∈ Finset.range (q / (m * d).gcd q),
+          (if m * d * j % q = a % q then (1 : ℝ) else 0)
+            = (if m * d / (m * d).gcd q * j % (q / (m * d).gcd q)
+                = a / (m * d).gcd q % (q / (m * d).gcd q) then (1 : ℝ) else 0) := by
+        intro j _
+        rw [hmodj j, hmoda]
+        by_cases hcc : (m * d).gcd q * ((m * d / (m * d).gcd q * j) % (q / (m * d).gcd q))
+            = (m * d).gcd q * ((a / (m * d).gcd q) % (q / (m * d).gcd q))
+        · rw [if_pos hcc, if_pos ((Nat.mul_left_cancel_iff hg0).mp hcc)]
+        · rw [if_neg hcc,
+            if_neg (fun h => hcc ((Nat.mul_left_cancel_iff hg0).mpr h))]
+      rw [Finset.sum_congr rfl hterm]
+      exact hcount
+    · rw [if_neg hga]
+      refine Finset.sum_eq_zero fun j _ => ?_
+      have hcontra : m * d * j % q ≠ a % q := by
+        intro hcon
+        apply hga
+        have hgd : (m * d).gcd q ∣ m * d := Nat.gcd_dvd_left _ _
+        have hm1 : a % (m * d).gcd q = (a % q) % (m * d).gcd q :=
+          (Nat.mod_mod_of_dvd _ (Nat.gcd_dvd_right _ _)).symm
+        have hm2 : m * d * j % (m * d).gcd q = 0 :=
+          (Nat.dvd_iff_mod_eq_zero).mp (Nat.dvd_mul_right_of_dvd hgd j)
+        have hm3 : m * d * j % q % (m * d).gcd q = m * d * j % (m * d).gcd q :=
+          Nat.mod_mod_of_dvd _ (Nat.gcd_dvd_right _ _)
+        rw [← hcon] at hm1
+        rw [hm3, hm2] at hm1
+        exact Nat.dvd_of_mod_eq_zero hm1
+      rw [if_neg hcontra]
+  have hB : (∑ j ∈ Finset.range (q / (m * d).gcd q),
+      (if (m * d * j).Coprime q then (1 : ℝ) else 0)) / (q.totient : ℝ)
+      = if (m * d).gcd q = 1 then 1 else 0 := by
+    by_cases hg1 : (m * d).gcd q = 1
+    · have hrw : q / (m * d).gcd q = q := by rw [hg1, Nat.div_one]
+      rw [hrw]
+      rw [if_pos hg1]
+      have hme : ∀ j : ℕ, (m * d * j).Coprime q ↔ j.Coprime q := by
+        intro j
+        rw [Nat.coprime_mul_iff_left]
+        exact ⟨fun h => h.2, fun h => ⟨hg1, h⟩⟩
+      have hsumeq : (∑ j ∈ Finset.range q, (if (m * d * j).Coprime q then (1 : ℝ) else 0))
+          = ∑ j ∈ Finset.range q, (if j.Coprime q then (1 : ℝ) else 0) :=
+        Finset.sum_congr rfl fun j _ => by
+          by_cases hc : j.Coprime q
+          · rw [if_pos ((hme j).mpr hc), if_pos hc]
+          · rw [if_neg (fun h => hc ((hme j).mp h)), if_neg hc]
+      rw [hsumeq, Finset.sum_boole,
+        Finset.filter_congr (fun n (_ : n ∈ Finset.range q) => Nat.coprime_comm),
+        Nat.totient_eq_card_coprime]
+      have hq0 : (0 : ℝ) < (q.totient : ℝ) := by exact_mod_cast q.totient_pos.mpr hq
+      exact div_self hq0.ne'
+    · rw [if_neg hg1]
+      have hnc : ∀ j : ℕ, ¬ ((m * d * j).Coprime q) := by
+        intro j hc
+        have hg2 : 1 < (m * d).gcd q := by omega
+        have hd1 : (m * d).gcd q ∣ m * d * j :=
+          Nat.dvd_mul_right_of_dvd (Nat.gcd_dvd_left _ _) j
+        have hd2 : (m * d).gcd q ∣ q := Nat.gcd_dvd_right _ _
+        have h3 : (m * d).gcd q ∣ (m * d * j).gcd q := Nat.dvd_gcd hd1 hd2
+        rw [Nat.coprime_iff_gcd_eq_one] at hc
+        rw [hc] at h3
+        have h4 : (m * d).gcd q ≤ 1 := Nat.le_of_dvd (by norm_num) h3
+        omega
+      rw [Finset.sum_eq_zero (fun j _ => by rw [if_neg (hnc j)]), zero_div]
+  unfold K
+  rw [Finset.sum_sub_distrib, hsplit, hA, hB]
+
+/-- The kernel sum over any full progression period `[s, s+p)` equals the same
+value `𝟙[g ∣ a] − 𝟙[g = 1]`, where `g = gcd(m*d, q)` and `p = q/g`. -/
+lemma K_progression_full_period (q a m d s : ℕ) (hq : 1 ≤ q) :
+    ∑ j ∈ Finset.Ico s (s + q / (m * d).gcd q), K q a (m * d * j)
+      = (if (m * d).gcd q ∣ a then (1 : ℝ) else 0)
+        - (if (m * d).gcd q = 1 then 1 else 0) := by
+  have hg0 : 0 < (m * d).gcd q := by
+    rcases Nat.eq_zero_or_pos ((m * d).gcd q) with h0 | h0
+    · rw [Nat.gcd_eq_zero_iff] at h0
+      omega
+    · exact h0
+  have hp1 : 1 ≤ q / (m * d).gcd q :=
+    Nat.div_pos (Nat.le_of_dvd hq (Nat.gcd_dvd_right _ _)) hg0
+  have h1 := Finset.sum_Ico_eq_sum_range (fun j => K q a (m * d * j)) s
+    (s + q / (m * d).gcd q)
+  rw [Nat.add_sub_cancel_left] at h1
+  have h2 := sum_range_rotate (fun j => K q a (m * d * j)) (q / (m * d).gcd q) s hp1
+    (fun n => K_progression_periodic q a m d n hq)
+  rw [h2] at h1
+  exact h1.trans (K_progression_period_sum q a m d hq)
+
+/-- The full-period progression sum has absolute value ≤ 1. -/
+lemma abs_K_progression_period_sum_le_one (q a m d : ℕ) (hq : 1 ≤ q) :
+    |(if (m * d).gcd q ∣ a then (1 : ℝ) else 0) - (if (m * d).gcd q = 1 then 1 else 0)|
+      ≤ 1 := by
+  split_ifs <;> simp
+
+/-- A `p`-periodic `g` with `|g| ≤ 1` whose full-period sums equal a constant
+`M`, `|M| ≤ 1`, has window sums bounded by `L/p + p`. -/
+lemma abs_sum_periodic_Ico_le (g : ℕ → ℝ) (M : ℝ) (p s L : ℕ) (hp : 1 ≤ p)
+    (hper : ∀ n, g (n + p) = g n)
+    (hM : ∀ s, ∑ n ∈ Finset.Ico s (s + p), g n = M)
+    (hM1 : |M| ≤ 1) (hg1 : ∀ n, |g n| ≤ 1) :
+    |∑ n ∈ Finset.Ico s (s + L), g n| ≤ ((L / p + p : ℕ) : ℝ) := by
+  have hkey : p * (L / p) + L % p = L := Nat.div_add_mod L p
+  have hblocks : ∀ t : ℕ, ∑ n ∈ Finset.Ico s (s + p * t), g n = (t : ℝ) * M := by
+    intro t
+    induction t with
+    | zero => simp
+    | succ t ih =>
+      rw [Nat.mul_succ]
+      have hsp := Finset.sum_Ico_consecutive (fun n => g n)
+        (m := s) (n := s + p * t) (k := s + (p * t + p)) (by omega) (by omega)
+      have hlast : ∑ n ∈ Finset.Ico (s + p * t) (s + (p * t + p)), g n = M := by
+        have h := hM (s + p * t)
+        rw [Nat.add_assoc] at h
+        exact h
+      rw [← hsp, ih, hlast, Nat.cast_succ]
+      ring
+  have hsplit := Finset.sum_Ico_consecutive (fun n => g n)
+    (m := s) (n := s + p * (L / p)) (k := s + L) (by omega) (by omega)
+  rw [hblocks (L / p)] at hsplit
+  have hrem : |∑ n ∈ Finset.Ico (s + p * (L / p)) (s + L), g n|
+      ≤ ((Finset.Ico (s + p * (L / p)) (s + L)).card : ℝ) := by
+    refine le_trans (Finset.abs_sum_le_sum_abs _ _) ?_
+    refine le_trans (Finset.sum_le_sum fun n _ => hg1 n) ?_
+    rw [Finset.sum_const, nsmul_one]
+  have hcard : (Finset.Ico (s + p * (L / p)) (s + L)).card = L % p := by
+    simp
+    omega
+  have hmod : L % p ≤ p := (Nat.mod_lt L hp).le
+  have hnp : 0 ≤ ((L / p : ℕ) : ℝ) := by exact_mod_cast Nat.zero_le _
+  calc |∑ n ∈ Finset.Ico s (s + L), g n|
+      = |((L / p : ℕ) : ℝ) * M + ∑ n ∈ Finset.Ico (s + p * (L / p)) (s + L), g n| := by
+        rw [← hsplit]
+    _ ≤ ((L / p : ℕ) : ℝ) * |M| + ((Finset.Ico (s + p * (L / p)) (s + L)).card : ℝ) := by
+        rw [abs_le]
+        have hMM := abs_le.mp (le_refl (abs M))
+        have hXle : ((L / p : ℕ) : ℝ) * M ≤ ((L / p : ℕ) : ℝ) * |M| :=
+          mul_le_mul_of_nonneg_left hMM.2 hnp
+        have hXge : -((L / p : ℕ) : ℝ) * M ≤ ((L / p : ℕ) : ℝ) * |M| := by
+          have t : -M ≤ |M| := by linarith
+          have t2 : ((L / p : ℕ) : ℝ) * (-M) ≤ ((L / p : ℕ) : ℝ) * |M| :=
+            mul_le_mul_of_nonneg_left t hnp
+          linarith
+        have hR := abs_le.mp hrem
+        constructor
+        · linarith
+        · linarith
+    _ ≤ ((L / p + p : ℕ) : ℝ) := by
+        rw [hcard, Nat.cast_add]
+        have h1 : ((L / p : ℕ) : ℝ) * |M| ≤ ((L / p : ℕ) : ℝ) * 1 :=
+          mul_le_mul_of_nonneg_left hM1 hnp
+        have h3 : ((L / p : ℕ) : ℝ) * 1 = ((L / p : ℕ) : ℝ) := by ring
+        have h2 : ((L % p : ℕ) : ℝ) ≤ (p : ℝ) := by exact_mod_cast hmod
+        linarith
+
+/-- Window sums of the kernel along a progression are bounded by `L/p + p`
+where `p = q/gcd(m*d,q)`. -/
+lemma abs_K_progression_sum_Ico_le (q a m d s L : ℕ) (hq : 1 ≤ q) :
+    |∑ j ∈ Finset.Ico s (s + L), K q a (m * d * j)|
+      ≤ ((L / (q / (m * d).gcd q) + q / (m * d).gcd q : ℕ) : ℝ) := by
+  have hg0 : 0 < (m * d).gcd q := by
+    rcases Nat.eq_zero_or_pos ((m * d).gcd q) with h0 | h0
+    · rw [Nat.gcd_eq_zero_iff] at h0
+      omega
+    · exact h0
+  have hp1 : 1 ≤ q / (m * d).gcd q :=
+    Nat.div_pos (Nat.le_of_dvd hq (Nat.gcd_dvd_right _ _)) hg0
+  exact abs_sum_periodic_Ico_le (fun j => K q a (m * d * j))
+    ((if (m * d).gcd q ∣ a then (1 : ℝ) else 0) - (if (m * d).gcd q = 1 then 1 else 0))
+    (q / (m * d).gcd q) s L hp1
+    (fun n => K_progression_periodic q a m d n hq)
+    (fun s' => K_progression_full_period q a m d s' hq)
+    (abs_K_progression_period_sum_le_one q a m d hq)
+    (fun n => abs_K_le_one q a (m * d * n))
+
+/-- Abel along a progression: weighted kernel sums along `m*d*j` are bounded by
+`(L/p + p)`-times (last weight + variation of the weight). -/
+lemma abel_kernel_progression_bound (q a m d : ℕ) (hq : 1 ≤ q) (f : ℕ → ℝ)
+    (s t : ℕ) (hst : s ≤ t) :
+    |∑ j ∈ Finset.Ico s t, K q a (m * d * j) * f j|
+      ≤ (((t - s) / (q / (m * d).gcd q) + q / (m * d).gcd q : ℕ) : ℝ)
+        * (|f t| + ∑ j ∈ Finset.Ico s t, |f (j + 1) - f j|) := by
+  refine abel_bound (fun j => K q a (m * d * j)) f s t hst
+    (((t - s) / (q / (m * d).gcd q) + q / (m * d).gcd q : ℕ) : ℝ) ?_
+  intro k hk1 hk2
+  have hks : k = s + (k - s) := by omega
+  rw [hks]
+  refine le_trans (abs_K_progression_sum_Ico_le q a m d s (k - s) hq) ?_
+  have hdiv : (k - s) / (q / (m * d).gcd q) ≤ (t - s) / (q / (m * d).gcd q) :=
+    Nat.div_le_div_right (by omega)
+  exact Nat.cast_le.mpr (by omega)
+
+/-- Divisor expansion of a weighted beta sum: the divisor sum in `beta` is
+swapped outside, leaving inner sums over multiples `d ∣ r` of the window. -/
+lemma beta_weighted_divisor_swap (U : ℕ) (f : ℕ → ℝ) (s t : ℕ) (hs : 1 ≤ s) :
+    ∑ r ∈ Finset.Ico s t, beta U r * f r
+      = ∑ d ∈ Finset.Ico (U + 1) t, ArithmeticFunction.vonMangoldt d
+          * ∑ j ∈ (Finset.Ico s t).filter (fun r => d ∣ r), f j := by
+  have hdiv : ∀ r ∈ Finset.Ico s t,
+      r.divisors.filter (fun d => U < d) = (Finset.Ico (U + 1) t).filter (fun d => d ∣ r) := by
+    intro r hr
+    refine Finset.ext fun d => ?_
+    constructor
+    · intro h
+      obtain ⟨hd, hU⟩ := Finset.mem_filter.mp h
+      obtain ⟨hdv, hrpos⟩ := Nat.mem_divisors.mp hd
+      refine Finset.mem_filter.mpr ⟨Finset.mem_Ico.mpr ⟨?_, ?_⟩, hdv⟩
+      · omega
+      · have hle : d ≤ r := Nat.le_of_dvd (by omega) hdv
+        have hrlt : r < t := (Finset.mem_Ico.mp hr).2
+        omega
+    · intro h
+      obtain ⟨hico, hdv⟩ := Finset.mem_filter.mp h
+      obtain ⟨hU, hlt⟩ := Finset.mem_Ico.mp hico
+      refine Finset.mem_filter.mpr ⟨Nat.mem_divisors.mpr ⟨hdv, by
+        have hsle : s ≤ r := (Finset.mem_Ico.mp hr).1
+        omega⟩, hU⟩
+  rw [Finset.sum_congr rfl (fun r (hr : r ∈ Finset.Ico s t) => by
+    rw [show beta U r = ∑ d ∈ r.divisors.filter (fun d => U < d),
+      ArithmeticFunction.vonMangoldt d from rfl, Finset.sum_mul, hdiv r hr])]
+  conv_lhs => simp only [Finset.sum_filter]
+  rw [Finset.sum_comm]
+  have hperd : ∀ d ∈ Finset.Ico (U + 1) t,
+      (∑ x ∈ Finset.Ico s t,
+          (if d ∣ x then ArithmeticFunction.vonMangoldt d * f x else 0))
+        = ArithmeticFunction.vonMangoldt d
+            * ∑ j ∈ (Finset.Ico s t).filter (fun j => d ∣ j), f j := by
+    intro d hd
+    rw [Finset.mul_sum, Finset.sum_filter]
+  rw [Finset.sum_congr rfl hperd]
+
 end VaughanHyperbola

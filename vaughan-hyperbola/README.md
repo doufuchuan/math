@@ -100,6 +100,28 @@ $$Q\cdot(\log N)^{A+2}\log(N/U)\ \gtrsim\ N^{1-\varepsilon}(\log N)^{A+2}.$$
 粗糙；但 Abel 引擎说明**任何**有界变差的权重都只需付 $O(q)$——下一层把 $\beta$-质量预算
 $B_h$（二进块）与核的部分和界拼接，即可把 brief 中的「离对角总额」压成 $O(Q\sum_h B_h)$。
 
+## 第四层（新增）：核沿等差数列 + β 的除子展开
+
+这是把 Abel 引擎接到 β-质量上的两块基石——全部无条件：
+
+| 引理 | 内容 |
+|---|---|
+| `K_periodic_mul` | `K` 对加任意 `q` 的倍数不变（周期迭代） |
+| **`K_progression_periodic`** | 沿等差数列 `n = m·d·j`，核以 `p = q/gcd(m·d,q)` 为周期 |
+| **`K_progression_period_sum`** | **整周期和 = 𝟙[g∣a] − 𝟙[g=1]**，其中 `g = gcd(m·d,q)`——注意沿数列每周期恰命中一个剩余类、互素类恰 $arphi(q)$ 个，两者相减绝对值 ≤ 1（与 `m = 1` 时的零均值不同，这里沿 `m·d` 推进时周期和是 ±1/0 而非 0，但仍然有界！） |
+| `K_progression_full_period` / `abs_K_progression_period_sum_le_one` | 任意起点整周期和相同；绝对值 ≤ 1 |
+| `abs_sum_periodic_Ico_le` | 一般周期窗口界：$p$-周期、$\|g\|\le1$、周期和 $\|M\|\le1$ ⟹ $igl\|\sum_{[s,s+L)}gigr\|\le L/p + p$ |
+| **`abs_K_progression_sum_Ico_le`** | 特化：核沿数列的窗口和 $\le L/p + p$ |
+| **`abel_kernel_progression_bound`** | **Abel 沿数列**：$igl\|\sum_{[s,t)}K_q(a)(m d j)f(j)igr\|\le (	frac{L}{p}+p)\cdot(\|f(t)\|+	ext{变差})$ |
+| **`beta_weighted_divisor_swap`** | **β 的除子展开**：$\sum_r eta_U(r) f(r) = \sum_{d>U}\Lambda(d)\sum_{r\in	ext{win},\,d\mid r}f(r)$——把 $eta$ 的除子结构和搬到求和次序外面 |
+
+数学要点：`m = 1` 时核沿窗口零均值（第二层）；但沿 `m·d·j` 推进时，每周期恰有一个 `j` 命中 `a mod q`（若 `g ∣ a`）、且仅当 `g = 1` 时才有 $arphi(q)$ 个互素 `j`——两项相减得 `𝟙[g∣a] − 𝟙[g=1] ∈ {−1,0,1}`。于是窗口和的漂移被压到 `L/p + p`，其中漂移项 `L/p` 正是下一层 Möbius/Vaughan 相消要吃掉的部分。
+
+**对缺口的意义**：`beta_weighted_divisor_swap` 把窗口型 $\sum_r eta_U(r)K_q(a)(mr)$ 变成
+$\sum_{d>U}\Lambda(d)\sum_j K_q(a)(mdj)$，后者由 Abel 沿数列给出
+$Oigl(\sum_d \Lambda(d)(L_d/p_d + p_d)igr)$——结构上与 brief 中「离对角总额化为
+$O(Q\sum_h B_h)$ 预算」的形状已经对齐，剩下的是 $m$-方向 $\mu(m)$ 的相消与求和次序的最终交换。
+
 ## 与 `perron-truncation/` 的关系
 
 [`../perron-truncation/`](../perron-truncation/) 交付的是**与素数无关的核层**
@@ -117,7 +139,7 @@ $B_h$（二进块）与核的部分和界拼接，即可把 brief 中的「离�
 'VaughanHyperbola.hyperbolaSum_abs_le'            depends on axioms: [propext, choice, Quot.sound]
 ```
 
-**543 行、38 个声明、`0` 处 `sorry`**、0 编译错误（更新于本仓库同一期，含第二、三层）。
+**955 行、47 个声明、`0` 处 `sorry`**、0 编译错误（更新于本仓库同一期，含第二、三、四层）。
 
 ## 状态与声明
 

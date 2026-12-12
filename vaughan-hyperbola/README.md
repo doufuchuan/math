@@ -137,6 +137,21 @@ $O(Q\sum_h B_h)$ 预算」的形状已经对齐，剩下的是 $m$-方向 $\mu(m
 
 **为什么这个形状对**：对每个大除子 $d>U$，$\beta_U$ 把权重 $\Lambda(d)$ 分散到该除子类；每个类内核沿 $mdj$ 以周期 $p_d=q/\gcd(md,q)$ 震荡，整周期漂移仅 ±1（第四层发现），于是窗口和 $\le L_d/p_d+p_d$。求和后正是 brief 的「离对角总额 $\to O(Q\sum_h B_h)$」的形状。剩下 m-方向 $\mu(m)$ 的相消与求和次序交换是最后一道关。
 
+## 第六层（新增）：dyadic 结构 + 初等质量预算（诚实标注差距）
+
+这一层把平衡 cell 的结构彻底初等化，并给出**无条件**的质量预算——但同时明确标注它与研究目标的差距（不谎称解决）。
+
+| 引理 | 内容 |
+|---|---|
+| `pred_lt_two_mul_left` | $n-1 < 2\cdot\mathrm{left}(n)$（块上界，用 `Nat.log_lt_iff_lt_pow`） |
+| `one_le_left` / `bal_lower_to_m` / `bal_upper_to_m` / `bal_upper_to_r` | dyadic 块与坐标的夹逼 |
+| **`balCell_bounds`** | 平衡 cell $\Rightarrow c_0\sqrt N\le m,r\le 2C_0\sqrt N+1$（两个坐标都被钉在 $\sqrt N$ 量级） |
+| `beta_le_log_of_le` / `sqrt_le_self_nat` | $\beta_U(r)\le\log N$（$r\le N$）；$\sqrt N\le N$ |
+| `mass_per_m_bound` | 单个 m：$\sum_{U<r\le N/m}\beta_U(r)\le (N/m+1)\log N$ |
+| **`elementary_mass_bound`** | **无条件初等界**：三重质量和 $\le Q\,(N-U+1)(N/U+1)\log N = O(Q\,N\log N)$（取 $U=N^{\varepsilon/8}$） |
+
+**与研究目标的关系（重要，诚实声明）**：研究台题要求的质量预算是 $C\,N/(\log N)^A$。本层的初等界是 $O(Q\,N\log N)$，两者相差约 $\log^{A+1}$ 因子（及 $Q$ 的处理）。这个缺口**正是** Vaughan 双曲和恒等式要在 m-方向提供的相消——它需要真正的素数分布/双曲和输入，本仓库**不主张**已完成这一步。`hyperbola_task_of_uniform_budget` 仍是"若获得该预算则原不等式成立"的条件式归约，条件本身尚未证明。
+
 ## 与 `perron-truncation/` 的关系
 
 [`../perron-truncation/`](../perron-truncation/) 交付的是**与素数无关的核层**
@@ -154,7 +169,7 @@ $O(Q\sum_h B_h)$ 预算」的形状已经对齐，剩下的是 $m$-方向 $\mu(m
 'VaughanHyperbola.hyperbolaSum_abs_le'            depends on axioms: [propext, choice, Quot.sound]
 ```
 
-**1077 行、51 个声明、`0` 处 `sorry`**、0 编译错误（更新于本仓库同一期，含第二至五层）。
+**1253 行、61 个声明、`0` 处 `sorry`**、0 编译错误（更新于本仓库同一期，含第二至六层）。
 
 ## 状态与声明
 

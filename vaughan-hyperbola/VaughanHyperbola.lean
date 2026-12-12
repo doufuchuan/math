@@ -1074,4 +1074,180 @@ lemma beta_kernel_window_bound (q a m U s t : ℕ) (hq : 1 ≤ q) (hs : 1 ≤ s)
         (beta_inner_kernel_bound q a m d s t hq hd1 hst)
         ArithmeticFunction.vonMangoldt_nonneg
 
+
+/-! ### Dyadic-block structure of the balanced cells
+
+Purely structural: `left n` is the largest power of two `≤ n-1`, so `n-1 < 2·left n`.
+Consequently a balanced cell `balOf N c₀ C₀ (left m) (left r)` pins both `m` and `r`
+inside `[c₀√N, 2·C₀√N]` up to the `+1` from `left`. This is the elementary
+scaffolding on which a Vaughan-style cancellation in the `m` direction would sit. -/
+
+/-- For `n ≥ 2`, `n - 1 < 2 * left n` (the block ceiling). -/
+lemma pred_lt_two_mul_left (n : ℕ) (hn : 2 ≤ n) : n - 1 < 2 * left n := by
+  have hne : n - 1 ≠ 0 := by omega
+  have hlt : Nat.log 2 (n - 1) < Nat.log 2 (n - 1) + 1 := by omega
+  have hp := (Nat.log_lt_iff_lt_pow (by norm_num : 1 < 2) hne).mp hlt
+  unfold left
+  rw [Nat.pow_succ] at hp
+  rwa [Nat.mul_comm] at hp
+
+/-- `left n ≥ 1` always. -/
+lemma one_le_left (n : ℕ) : 1 ≤ left n := Nat.succ_le_of_lt (left_pos n)
+
+/-- If `c₀√N ≤ left m` then `c₀√N ≤ m` (from `left m ≤ m` for `m ≥ 1`). -/
+lemma bal_lower_to_m (N c₀ : ℝ) (m : ℕ) (hm : 1 ≤ m)
+    (h : c₀ * Real.sqrt N ≤ (left m : ℝ)) : c₀ * Real.sqrt N ≤ (m : ℝ) := by
+  have hle : (left m : ℝ) ≤ (m : ℝ) := by exact_mod_cast left_le m hm
+  exact le_trans h hle
+
+/-- If `left m ≤ C₀√N` then `m ≤ 2 * C₀√N + 1` (from `m - 1 < 2 left m`). -/
+lemma bal_upper_to_m (N C₀ : ℝ) (m : ℕ) (hm : 2 ≤ m)
+    (hC₀ : 0 ≤ C₀) (h : (left m : ℝ) ≤ C₀ * Real.sqrt N) :
+    (m : ℝ) ≤ 2 * C₀ * Real.sqrt N + 1 := by
+  have hlt0 : m - 1 < 2 * left m := pred_lt_two_mul_left m hm
+  have hle_nat : m ≤ 2 * left m := by omega
+  have hleR : (m : ℝ) ≤ 2 * (left m : ℝ) := by exact_mod_cast hle_nat
+  have hleC : (left m : ℝ) ≤ C₀ * Real.sqrt N := h
+  nlinarith [Real.sqrt_nonneg N]
+
+
+/-- If `left r ≤ C₀√N` then `r ≤ 2 C₀√N` (same as for `m`). -/
+lemma bal_upper_to_r (N C₀ : ℝ) (r : ℕ) (hr : 2 ≤ r)
+    (h : (left r : ℝ) ≤ C₀ * Real.sqrt N) :
+    (r : ℝ) ≤ 2 * C₀ * Real.sqrt N := by
+  have hlt0 : r - 1 < 2 * left r := pred_lt_two_mul_left r hr
+  have hle_nat : r ≤ 2 * left r := by omega
+  have hleR : (r : ℝ) ≤ 2 * (left r : ℝ) := by exact_mod_cast hle_nat
+  nlinarith
+
+/-- A balanced cell pins both coordinates: `c₀√N ≤ m, r ≤ 2 C₀√N`, provided
+`m, r ≥ 2`. -/
+lemma balCell_bounds (N c₀ C₀ : ℝ) (m r : ℕ) (hm : 2 ≤ m) (hr : 2 ≤ r)
+    (h : balCell N c₀ C₀ m r) :
+    c₀ * Real.sqrt N ≤ (m : ℝ) ∧ (m : ℝ) ≤ 2 * C₀ * Real.sqrt N + 1 ∧
+    c₀ * Real.sqrt N ≤ (r : ℝ) ∧ (r : ℝ) ≤ 2 * C₀ * Real.sqrt N + 1 := by
+  rcases h with ⟨hmlo, hmhi, hrlo, hrhi⟩
+  refine ⟨?_, ?_, ?_, ?_⟩
+  · exact bal_lower_to_m N c₀ m (by omega) hmlo
+  · have hC₀ : 0 ≤ C₀ := by
+      have hleft : (1 : ℝ) ≤ (left m : ℝ) := by exact_mod_cast one_le_left m
+      have hsqrt : 0 ≤ Real.sqrt N := Real.sqrt_nonneg N
+      nlinarith [le_trans hleft hmhi]
+    exact bal_upper_to_m N C₀ m hm hC₀ hmhi
+  · have hle : (left r : ℝ) ≤ (r : ℝ) := by exact_mod_cast left_le r (by omega)
+    exact le_trans hrlo hle
+  · exact le_trans (bal_upper_to_r N C₀ r hr hrhi) (by linarith)
+
+
+/-! ### An unconditional elementary bound on the balanced β-mass
+
+This is deliberately weaker than the research-level target `N / (log N)^A`: it is
+`O(Q · N · log N)`, obtained with `β ≤ log` and dyadic counting only. Its purpose is
+to isolate exactly the gap — a factor `log^{A+1}` of cancellation in the `m` direction
+(Vaughan's hyperbolic identity) is still needed, and is NOT claimed here. -/
+
+/-- Each `β_U(r) ≤ log N` when `r ≤ N` (and `2 ≤ r`). -/
+lemma beta_le_log_of_le (U r N : ℕ) (hr2 : 2 ≤ r) (hrN : r ≤ N) :
+    beta U r ≤ Real.log (N : ℝ) := by
+  have hrpos : (0 : ℝ) < (r : ℝ) := by exact_mod_cast (lt_of_lt_of_le (by norm_num : 0 < 2) hr2)
+  exact le_trans (beta_le_log U r)
+    (Real.log_le_log hrpos (by exact_mod_cast hrN))
+
+/-- For `N ≥ 1`, `sqrt N ≤ N`. -/
+lemma sqrt_le_self_nat (N : ℕ) : Real.sqrt (N : ℝ) ≤ (N : ℝ) := by
+  have hNN_nat : N ≤ N * N := by
+    rcases Nat.eq_zero_or_pos N with h0 | hpos
+    · simp [h0]
+    · exact Nat.le_mul_of_pos_right N hpos
+  have hNN : (N : ℝ) ≤ (N : ℝ) * (N : ℝ) := by exact_mod_cast hNN_nat
+  have h : Real.sqrt (N : ℝ) ≤ Real.sqrt ((N : ℝ) * (N : ℝ)) :=
+    Real.sqrt_le_sqrt hNN
+  rwa [Real.sqrt_mul_self (Nat.cast_nonneg N)] at h
+
+
+/-- The balanced β-mass over one `m` is bounded by `(N/m) * log N`, because each
+`β_U(r) ≤ log N` and there are at most `N/m + 1` values of `r ≤ N/m`. -/
+lemma mass_per_m_bound (U N m : ℕ) (hN : 1 ≤ N) :
+    (∑ r ∈ Finset.Ioc U (N / m), beta U r) ≤ ((N / m + 1 : ℕ) : ℝ) * Real.log (N : ℝ) := by
+  have hlog_nonneg : 0 ≤ Real.log (N : ℝ) := Real.log_nonneg (by exact_mod_cast hN)
+  have h_each : ∀ r ∈ Finset.Ioc U (N / m), beta U r ≤ Real.log (N : ℝ) := by
+    intro r hr
+    have hrN : r ≤ N := le_trans (Finset.mem_Ioc.mp hr).2 (Nat.div_le_self N m)
+    rcases Nat.eq_zero_or_pos r with r0 | rpos
+    · subst r
+      simp [beta, hlog_nonneg]
+    · have hrpos' : (0 : ℝ) < (r : ℝ) := by exact_mod_cast rpos
+      have hrlog := beta_le_log U r
+      have hrlogN : Real.log (r : ℝ) ≤ Real.log (N : ℝ) :=
+        Real.log_le_log hrpos' (by exact_mod_cast hrN)
+      exact le_trans hrlog hrlogN
+  have h := Finset.sum_le_card_nsmul (Finset.Ioc U (N / m)) (fun r => beta U r)
+    (Real.log (N : ℝ)) h_each
+  have hcard_nat : (Finset.Ioc U (N / m)).card ≤ N / m + 1 := by simp; omega
+  have hcard : ((Finset.Ioc U (N / m)).card : ℝ) ≤ ((N / m + 1 : ℕ) : ℝ) := by
+    exact_mod_cast hcard_nat
+  simp only [nsmul_eq_mul] at h
+  calc
+    ∑ r ∈ Finset.Ioc U (N / m), beta U r
+        ≤ ((Finset.Ioc U (N / m)).card : ℝ) * Real.log (N : ℝ) := h
+    _ ≤ ((N / m + 1 : ℕ) : ℝ) * Real.log (N : ℝ) :=
+      mul_le_mul_of_nonneg_right hcard hlog_nonneg
+
+
+/-- **Elementary (unconditional) bound on the balanced β-mass.**
+
+With `U = ⌊N^{ε/8}⌋₊` and dyadic counting only (no prime-distribution input), the
+triple mass is at most `Q · (N+1) · (N/U + 1) · log N`. This is strictly weaker than the
+research target `C·N/(log N)^A`; the missing `log^{A+1}` cancellation in `m` is exactly
+what Vaughan's hyperbolic identity supplies and is NOT claimed here. -/
+lemma elementary_mass_bound (U Q N : ℕ) (hN : 1 ≤ N) (hQ : 1 ≤ Q) (hU : 1 ≤ U) :
+    (∑ q ∈ Finset.Ioc Q (2 * Q),
+      ∑ m ∈ Finset.Ioc U N, ∑ r ∈ Finset.Ioc U (N / m), beta U r)
+      ≤ ((Q : ℝ) * ((N - U + 1 : ℕ) : ℝ)) *
+          (((N / U + 1 : ℕ) : ℝ) * Real.log (N : ℝ)) := by
+  have hlog : 0 ≤ Real.log (N : ℝ) := Real.log_nonneg (by exact_mod_cast hN)
+  have hm_each : ∀ m ∈ Finset.Ioc U N,
+      (∑ r ∈ Finset.Ioc U (N / m), beta U r) ≤ ((N / m + 1 : ℕ) : ℝ) * Real.log (N : ℝ) :=
+    fun m _ => mass_per_m_bound U N m hN
+  have hNdivU : ∀ m ∈ Finset.Ioc U N, N / m ≤ N / U := by
+    intro m hm
+    exact Nat.div_le_div_left (Finset.mem_Ioc.mp hm).1.le hU
+  have hm_each' : ∀ m ∈ Finset.Ioc U N,
+      (∑ r ∈ Finset.Ioc U (N / m), beta U r) ≤ ((N / U + 1 : ℕ) : ℝ) * Real.log (N : ℝ) := by
+    intro m hm
+    refine le_trans (hm_each m hm) ?_
+    have hdiv : ((N / m + 1 : ℕ) : ℝ) ≤ ((N / U + 1 : ℕ) : ℝ) := by
+      exact_mod_cast (Nat.succ_le_succ (hNdivU m hm))
+    exact mul_le_mul_of_nonneg_right hdiv hlog
+  have hq_inner : ∀ q ∈ Finset.Ioc Q (2 * Q),
+      (∑ m ∈ Finset.Ioc U N, ∑ r ∈ Finset.Ioc U (N / m), beta U r)
+        ≤ ((N - U + 1 : ℕ) : ℝ) * (((N / U + 1 : ℕ) : ℝ) * Real.log (N : ℝ)) := by
+    intro q _
+    have h := Finset.sum_le_card_nsmul (Finset.Ioc U N)
+      (fun m => ∑ r ∈ Finset.Ioc U (N / m), beta U r)
+      (((N / U + 1 : ℕ) : ℝ) * Real.log (N : ℝ)) hm_each'
+    have hcard : ((Finset.Ioc U N).card : ℝ) ≤ ((N - U + 1 : ℕ) : ℝ) := by
+      have : (Finset.Ioc U N).card = N - U := by simp
+      rw [this]
+      exact_mod_cast (Nat.le_succ (N - U))
+    simp only [nsmul_eq_mul] at h
+    exact le_trans h (mul_le_mul_of_nonneg_right hcard (mul_nonneg (by positivity) hlog))
+  have hout := Finset.sum_le_card_nsmul (Finset.Ioc Q (2 * Q))
+    (fun q => ∑ m ∈ Finset.Ioc U N, ∑ r ∈ Finset.Ioc U (N / m), beta U r)
+    (((N - U + 1 : ℕ) : ℝ) * (((N / U + 1 : ℕ) : ℝ) * Real.log (N : ℝ))) hq_inner
+  have hcardQ : ((Finset.Ioc Q (2 * Q)).card : ℝ) ≤ (Q : ℝ) := by
+    have hnat : (Finset.Ioc Q (2 * Q)).card ≤ Q := by
+      simp
+      omega
+    exact_mod_cast hnat
+  simp only [nsmul_eq_mul] at hout
+  calc
+    (∑ q ∈ Finset.Ioc Q (2 * Q), ∑ m ∈ Finset.Ioc U N, ∑ r ∈ Finset.Ioc U (N / m), beta U r)
+        ≤ ((Finset.Ioc Q (2 * Q)).card : ℝ) *
+            (((N - U + 1 : ℕ) : ℝ) * (((N / U + 1 : ℕ) : ℝ) * Real.log (N : ℝ))) := hout
+    _ ≤ (Q : ℝ) * (((N - U + 1 : ℕ) : ℝ) * (((N / U + 1 : ℕ) : ℝ) * Real.log (N : ℝ))) :=
+      mul_le_mul_of_nonneg_right hcardQ (mul_nonneg (by positivity) (mul_nonneg (by positivity) hlog))
+    _ = ((Q : ℝ) * ((N - U + 1 : ℕ) : ℝ)) *
+          (((N / U + 1 : ℕ) : ℝ) * Real.log (N : ℝ)) := by ring
+
 end VaughanHyperbola

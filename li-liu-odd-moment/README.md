@@ -1,6 +1,6 @@
 # GRH → 结论 选题：`odd-moment-floor`
 
-研究台题目：`L-goldbach-alpoge-li-liu-fixed-smooth-odd-moment-floor`（384 分，track `li-liu-spectral`）。
+研究台题目：`L-goldbach-alpoge-li-liu-fixed-smooth-odd-moment-floor`（实时 402 分，track `li-liu-spectral`；旧缓存 59 分）。
 租约分支：`goldbach/L-goldbach-alpoge-li-liu-fixed-smooth-odd-moment-floor/80ba2e2f`（repo `goldbach-r2`，已领取）。
 
 ## 为什么选这道
@@ -54,7 +54,30 @@
 **结论**：本题无法在现有工具下完成；部分结果 `P ≤ diagonal` 已落地，但没有提交
 （提交需要类型逐字匹配 `P ≤ diagonal − 1/32`，不能谎称解决）。
 
+## 后续：完整归约树测绘与条件化链（2026-12-12 续）
+
+继续研究后把整棵拆分树递归展开到最底层（24+ 节点），见 **`REDUCTION_TREE.md`**（中英文）。
+新发现：
+
+- **每个开放节点都恰好留一个开放输入**，平台刻意逐层保留研究级缺口；不存在"所有输入已验证"
+  因而可直接组合提交的开放题。
+- 底层两道 `smooth-cutoff-near/far-zero-pairs` 已被平台 **CLOSED**，理由分别是"远零点对
+  有符号和可能不满足 1/32 上界""依 Hengbote 数值质疑暂停领取"，且**尚无正式反证裁决**。
+  对它们给出形式化反证会是被接受的有效提交。
+- `smooth-real-negative-prime-tail` 已 proved（194 分，1372 行源码），说明尾项估计可形式化；
+  非实特征版本 `smooth-nonreal-negative-prime-tail`（340 分）仍开放。
+
+`GoldbachReductionChain.lean` 把整条链的**预算算术**形式化（12 个定理，0 缺口、
+公理仅 `[propext, Classical.choice, Quot.sound]`）：配方预算 `a·r + a²/2 ≥ −r²/2`、
+`r ≥ −1/8 ⇒ r² ≤ 1/64`、逐层分数恒等式，以及主定理 `reduction_chain`——
+"所有零点侧开放叶子成立 ⇒ 冻结命题成立"。开放叶子全部是显式假设，绝非假定事实。
+Lean 4.37.0-rc2 + mathlib 编译通过，`#print axioms` 已核验。
+
+**仍未提交**：条件链与弱化版都不匹配冻结命题类型。
+
 ## 文件
 
 - `LiLiuOddCharacterProjection.lean`：研究台 main 上已验证的 Parseval 证明（270 行）。
 - `OddMomentFloorPartial.lean`：投影证明 + 本项目的 `odd_moment_le_diagonal` 定理，可独立编译。
+- `GoldbachReductionChain.lean`：整条归约链的条件化预算算术（12 定理，可独立编译）。
+- `REDUCTION_TREE.md`：完整拆分树、预算恒等式、节点状态与诚实结论（中英文）。

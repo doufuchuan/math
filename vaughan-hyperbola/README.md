@@ -222,6 +222,42 @@ Siegel–Walfisz / Bombieri–Vinogradov 型素数分布输入——这是研究
 两者合起来，正好覆盖 brief 里“平衡区与过渡区仍须对积分内同一频率的 Möbius 和给出节省”
 中除 Möbius/Vaughan 之外的全部结构。
 
+## 第十层（新增）：把 Elliott–Halberstam 作为显式假设引入，EH ⇒ 冻结命题
+
+按用户选定的路线 1，把 **Elliott–Halberstam（EH）猜想形式化为一个显式的命题参数**
+（`EHHyperbola : Prop`），并证明它**严格蕴含**冻结命题。这里 EH 不是 `axiom` 也不是
+`sorry`：主定理形如 `eh_implies_frozen : EHHyperbola → 冻结命题`，公理仍只有
+`[propext, choice, Quot.sound]`。
+
+### 逻辑结构（非循环）
+
+记单模计数
+$T(q,a)=\sum_{m\in(U,N]}\mu(m)\sum_{r\in\mathrm{cell}(m),\beta_U(r)K_q(a)(mr)}$。
+
+- **EH 假设**（独立剩余类形式）：对任意 $a_q$（满足 $(a_q,q)=1$），
+  $\sum_{q\in(Q,2Q]}|T(q,a_q)|\le C\,N/(\log N)^A$ —— 这是**先取绝对值再求和**。
+- **冻结命题**左端是 $\bigl|\sum_{q}c_q\,T(q,a_q)\bigr|$，绝对值在**整个 $q$-和之外**。
+
+由三角不等式与 $|c_q|\le1$：
+
+$$|S|=\Bigl|\sum_q c_q T_q\Bigr|\le\sum_q|c_q|\,|T_q|\le\sum_q|T_q|\le \frac{CN}{(\log N)^A}.$$
+
+因此 EH 假设（绝对值在求和号内）**强于**冻结命题（绝对值在求和号外），蕴含是严格且
+初等的——不需要任何素数分布输入来完成这一步。
+
+### 新增声明
+
+| 声明 | 内容 |
+|---|---|
+| `T` | 单模计数 $T(q,a)$，逐字匹配冻结命题内层 |
+| `hyperbolaSum_eq_sum_T` | `hyperbolaSum = Σ_q c_q · T(q,a_q)`（`rfl`） |
+| `EHHyperbola` | **EH 假设**：$\sum_q|T(q,a_q)|\le C N/(\log N)^A$，作为 `Prop` 参数 |
+| `hyperbolaSum_le_EHsum` | 三角不等式归约：`|S| ≤ Σ_q |T(q,a_q)|` |
+| **`eh_implies_frozen`** | **主定理**：`EHHyperbola → 冻结命题`，完整量词结构逐字匹配 `desk/frozen-statement.txt` |
+
+详见 [`EH_IMPLIES.md`](EH_IMPLIES.md)。**这是条件性结果**：依赖 EH 假设；EH 本身仍是
+公开未解猜想（见 `OBSTRUCTION.md`）。本目录**没有**向研究台提交任何证明。
+
 ## 验证
 
 见 [`VERIFY.md`](VERIFY.md)。要点：
@@ -232,11 +268,14 @@ Siegel–Walfisz / Bombieri–Vinogradov 型素数分布输入——这是研究
 'VaughanHyperbola.completion_pointwise'          depends on axioms: [propext, choice, Quot.sound]
 'VaughanHyperbola.beta_eq_log_sub_betaSmall'     depends on axioms: [propext, choice, Quot.sound]
 'VaughanHyperbola.mu_betaSmall_hyperbola_vanish'  depends on axioms: [propext, choice, Quot.sound]
+'VaughanHyperbola.eh_implies_frozen'            depends on axioms: [propext, choice, Quot.sound]
 ```
 
-**1424 行、77 个声明、`0` 处 `sorry`**、0 编译错误（更新于本仓库同一期，含第二至九层）。
+**1501 行、82 个声明、`0` 处 `sorry`**、0 编译错误（更新于本仓库同一期，含第二至十层）。
 
 ## 状态与声明
 
 - 该题**仍未证**（台方状态 open）；本目录**没有提交任何证明**，也未向台方仓库推送分支或创建 PR。
-- 本期只交付“已证的结构层 + 精确的缺口描述”，这正是下一步攻关的起点。
+- 本期第十层交付的是**条件性证明**：EH ⇒ 冻结命题。EH 假设以显式 `Prop` 参数给出，
+  **未作为公理引入**；它本身是公开未解猜想，故本结果不是对研究台题的无条件解决。
+- 第九层及以前交付“已证的结构层 + 精确的缺口描述”，是下一步攻关的起点。

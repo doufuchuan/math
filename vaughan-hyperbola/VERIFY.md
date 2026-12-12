@@ -39,6 +39,9 @@ lake env lean -DautoImplicit=false -DrelaxedAutoImplicit=false --tstack=131072 V
 #print axioms VaughanHyperbola.beta_eq_log_sub_betaSmall
 #print axioms VaughanHyperbola.mu_mul_betaSmallAF
 #print axioms VaughanHyperbola.mu_betaSmall_hyperbola_vanish
+#print axioms VaughanHyperbola.hyperbolaSum_eq_sum_T
+#print axioms VaughanHyperbola.hyperbolaSum_le_EHsum
+#print axioms VaughanHyperbola.eh_implies_frozen
 ```
 
 预期输出（2026-12-12 实测）：
@@ -56,14 +59,17 @@ lake env lean -DautoImplicit=false -DrelaxedAutoImplicit=false --tstack=131072 V
 'VaughanHyperbola.beta_eq_log_sub_betaSmall'        depends on axioms: [propext, choice, Quot.sound]
 'VaughanHyperbola.mu_mul_betaSmallAF'              depends on axioms: [propext, choice, Quot.sound]
 'VaughanHyperbola.mu_betaSmall_hyperbola_vanish'   depends on axioms: [propext, choice, Quot.sound]
+'VaughanHyperbola.hyperbolaSum_eq_sum_T'        depends on axioms: [propext, choice, Quot.sound]
+'VaughanHyperbola.hyperbolaSum_le_EHsum'        depends on axioms: [propext, choice, Quot.sound]
+'VaughanHyperbola.eh_implies_frozen'            depends on axioms: [propext, choice, Quot.sound]
 ```
 
 ## 规模
 
 ```bash
-wc -l VaughanHyperbola.lean          # 1424
+wc -l VaughanHyperbola.lean          # 1501
 grep -c "sorry" VaughanHyperbola.lean # 0
-grep -cE "^(theorem|lemma|noncomputable def|def) " VaughanHyperbola.lean  # 77
+grep -cE "^(theorem|lemma|noncomputable def|def) " VaughanHyperbola.lean  # 82
 ```
 
 ## 用到的 Mathlib 事实（便于日后复查）
@@ -93,5 +99,7 @@ grep -cE "^(theorem|lemma|noncomputable def|def) " VaughanHyperbola.lean  # 77
 `hyperbola_task_of_uniform_budget` 的结论与冻结命题使用同一个求和对象 `hyperbolaSum`
 （定义见文件），其中 `U`、`left`、`bal`/`cell` 的取值与冻结命题逐字一致
 （`⌊(N : ℝ) ^ (ε / 8)⌋₊`、`2 ^ Nat.log 2 (n - 1)`、`balOf`）。
-归约定理的前件是**质量预算**，不是命题本身——因此本文件不构成对该题的证明，
-只构成“除 Möbius/Vaughan 相消外全部结构已核验”的可复核记录。
+第十层的 `eh_implies_frozen` 结论与冻结命题**逐字相同**（`simpa` 展开 `beta/K/balCell/balOf/left`
+后对齐），前件是显式假设 `EHHyperbola`——因此它是**条件性证明**（EH ⇒ 命题），不是无条件证明。
+此前 `hyperbola_task_of_uniform_budget` 的前件是质量预算，同样不是命题本身。
+EH 假设未以 `axiom` 引入：所有定理的公理仍只有 `[propext, choice, Quot.sound]`。

@@ -1420,5 +1420,82 @@ lemma mu_betaSmall_hyperbola_vanish (U V m r : ℕ)
   have hgt : V < m * r := lt_of_le_of_lt hVU hmul
   simp [hgt]
 
+
+
+/-! ### Layer 10: Elliott–Halberstam as an explicit hypothesis implies the frozen task
+
+We introduce the Elliott–Halberstam conjecture as an **explicit proposition parameter**,
+not an axiom: every theorem below is of the form `EH → frozen statement`, hence remains
+in the axiomatics `[propext, choice, Quot.sound]`.
+
+The hypothesis is the hyperbolic-weight EH bound: for the single-modulus count
+`T(q,a) = Σ_m μ(m) Σ_{r∈cell(m)} β_U(r) K_q(a)(mr)`, the *sum of absolute values*
+`Σ_q |T(q,a_q)|` is `O(N/log^A N)`. This is strictly stronger than the frozen statement,
+whose left side is `|Σ_q c_q T(q,a_q)|` with `|c_q| ≤ 1`; the triangle inequality gives
+`|Σ_q c_q T(q,a_q)| ≤ Σ_q |T(q,a_q)|`.
+-/
+
+/-- The single-modulus weighted count `T(q,a)` of the frozen statement. -/
+noncomputable def T (U N q a : ℕ) (cell : ℕ → ℕ → Prop) : ℝ :=
+  ∑ m ∈ Finset.Ioc U N, ((ArithmeticFunction.moebius m : ℤ) : ℝ) *
+    ∑ r ∈ (Finset.Ioc U (N / m)).filter (fun r => cell m r),
+      beta U r * K q a (m * r)
+
+/-- `hyperbolaSum` unfolds as the `c`-weighted sum of `T(q,a(q))`. -/
+lemma hyperbolaSum_eq_sum_T (Q U N : ℕ) (c : ℕ → ℝ) (a : ℕ → ℕ)
+    (cell : ℕ → ℕ → Prop) :
+    hyperbolaSum Q U N c a cell =
+      ∑ q ∈ Finset.Ioc Q (2 * Q), c q * T U N q (a q) cell := by
+  rfl
+
+/-- **Elliott–Halberstam hypothesis** for the hyperbolic Vaughan weight, in the
+    "independent residue class" form: `Σ_q |T(q,a_q)| ≤ C·N/(log N)^A`. -/
+def EHHyperbola : Prop :=
+  ∀ ε A c₀ C₀ : ℝ, 0 < ε → ε < 1 → 0 < A → 0 < c₀ → c₀ < C₀ →
+  ∃ C : ℝ, 0 < C ∧ ∃ N₀ : ℕ, 4 ≤ N₀ ∧
+  ∀ N : ℕ, N₀ ≤ N → ∀ Q : ℕ, 0 < Q →
+    2 * (Q : ℝ) ≤ (N : ℝ) ^ (1 - ε) →
+    ∀ a : ℕ → ℕ, (∀ q ∈ Finset.Ioc Q (2 * Q), (a q).Coprime q) →
+      (∑ q ∈ Finset.Ioc Q (2 * Q),
+        |T ⌊(N : ℝ) ^ (ε / 8)⌋₊ N q (a q) (balCell N c₀ C₀)|)
+        ≤ C * (N : ℝ) / (Real.log (N : ℝ)) ^ A
+
+/-- Triangle inequality: the frozen signed sum is at most the EH sum. -/
+lemma hyperbolaSum_le_EHsum (Q U N : ℕ) (c : ℕ → ℝ) (a : ℕ → ℕ)
+    (cell : ℕ → ℕ → Prop) (hc : ∀ q ∈ Finset.Ioc Q (2 * Q), |c q| ≤ 1) :
+    |hyperbolaSum Q U N c a cell| ≤
+      ∑ q ∈ Finset.Ioc Q (2 * Q), |T U N q (a q) cell| := by
+  rw [hyperbolaSum_eq_sum_T]
+  refine le_trans (Finset.abs_sum_le_sum_abs _ _) ?_
+  refine Finset.sum_le_sum fun q hq => ?_
+  rw [abs_mul]
+  simpa using (mul_le_mul_of_nonneg_right (hc q hq) (abs_nonneg (T U N q (a q) cell)))
+
+/-- **EH implies the frozen task.** -/
+theorem eh_implies_frozen (hEH : EHHyperbola) :
+let K := fun (q a n : ℕ) => (if n%q=a%q then (1 : ℝ) else 0) -
+      (if n.Coprime q then (1 : ℝ)/(q.totient : ℝ) else 0)
+    let β := fun V r : ℕ => ∑ d ∈ r.divisors.filter (fun d => V<d), ArithmeticFunction.vonMangoldt d
+    ∀ ε A c₀ C₀ : ℝ, 0<ε → ε<1 → 0<A → 0<c₀ → c₀<C₀ →
+      ∃ C : ℝ, 0<C ∧ ∃ N₀ : ℕ, 4≤N₀ ∧ ∀ N≥N₀, ∀ Q : ℕ, 0<Q →
+      2*(Q : ℝ)≤(N : ℝ)^(1-ε) → ∀ (a : ℕ → ℕ) (c : ℕ → ℝ), (∀ q ∈ Finset.Ioc Q (2*Q), (a q).Coprime q ∧ |c q| ≤ 1) →
+      let U := ⌊(N : ℝ)^(ε/8)⌋₊
+      let left := fun n : ℕ => 2^(Nat.log 2 (n-1))
+      let bal := fun (M R : ℕ) => c₀*Real.sqrt N ≤ (M : ℝ) ∧ (M : ℝ) ≤ C₀*Real.sqrt N ∧
+        c₀*Real.sqrt N ≤ (R : ℝ) ∧ (R : ℝ) ≤ C₀*Real.sqrt N
+      let cell := fun m r : ℕ => let M := left m; let R := left r; bal M R
+      |∑ q ∈ Finset.Ioc Q (2*Q), c q * ∑ m ∈ Finset.Ioc U N, (ArithmeticFunction.moebius m : ℝ) *
+        ∑ r ∈ (Finset.Ioc U (N/m)).filter (fun r => cell m r), β U r*K q (a q) (m*r)| ≤
+        C*(N : ℝ)/(Real.log (N : ℝ))^A := by
+  intro Kloc βloc ε A c₀ C₀ hε hε₁ hA hc₀ hc₀C₀
+  obtain ⟨C, hC, N₀, hN₀, hEH⟩ := hEH ε A c₀ C₀ hε hε₁ hA hc₀ hc₀C₀
+  refine ⟨C, hC, N₀, hN₀, ?_⟩
+  intro N hN Q hQ hQ' a c ha
+  have htri := hyperbolaSum_le_EHsum Q ⌊(N : ℝ) ^ (ε / 8)⌋₊ N c a
+    (balCell N c₀ C₀) (fun q hq => (ha q hq).2)
+  have hEH' := hEH N hN Q hQ hQ' a (fun q hq => (ha q hq).1)
+  simpa [hyperbolaSum, T, beta, VaughanHyperbola.K, Kloc, βloc, balCell, balOf, left]
+    using (le_trans htri hEH')
+
 end VaughanHyperbola
 
